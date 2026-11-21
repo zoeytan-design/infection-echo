@@ -223,6 +223,9 @@ input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;hei
 .rc-qr svg{display:block;width:100%;height:auto;}
 .rc-qrcap{text-align:center;color:#666;font-size:17px;}
 .rc-thanks{text-align:center;color:#555;font-size:18px;margin-top:70px;}
+.rc-close{display:block;margin:40px auto 0;padding:14px 46px;font-size:22px;font-weight:800;letter-spacing:2px;color:#fff;background:#1a1a1a;border:0;border-radius:10px;cursor:pointer;font-family:inherit;}
+.rc-close:hover{background:#c62828;}
+.rc-close:disabled{opacity:.5;cursor:default;}
 </style>
 </head>
 <body>
@@ -3039,9 +3042,40 @@ async function showReceiptWhenReady(runId){
   // 先存到 Firebase（QR Code 連到的收據頁要讀），再顯示
   if(db){try{await Promise.race([db.ref(RECEIPT_PATH+'/'+r.id).set(r),sleep(4000)]);}catch(e){console.warn('[receipt] 儲存失敗',e.message);}}
   if(!H||H.id!==runId)return;
-  H.receipt=r;H.phase='receipt';H.status='ended';H.hint='';
+  H.receipt=r;H.phase='receipt';H.status='ended';H.hint='';H.receiptManual=false;
   await hostPublish();
-  setTimeout(function(){if(H&&H.id===runId&&H.phase==='receipt')hostReset('receipt_done');},RECEIPT_SHOW_MS);
+  // 任一台電腦用滑鼠滾動或按「關閉」，都會寫到 receiptCtl/單號，由主控電腦處理
+  if(db){
+    var ctlRef=db.ref(RECEIPT_CTL_PATH+'/'+r.id);
+    ctlRef.on('value',function(snap){
+      var v=snap&&snap.val&&snap.val();if(!v||!H||H.id!==runId||H.phase!=='receipt')return;
+      if(v.close){hostCloseReceipt(r.id);return;}
+      if(v.manual)hostReceiptManual(r.id);
+    });
+  }
+  H.receiptTimer=setTimeout(function(){
+    // 沒人用滑鼠：1 分鐘後自動關閉並重新開始；有人用滑鼠滾動過就不倒數，等他按「關閉」
+    if(H&&H.id===runId&&H.phase==='receipt'&&!H.receiptManual)hostReset('receipt_done');
+  },RECEIPT_SHOW_MS);
+}
+var RECEIPT_CTL_PATH='receiptCtl';
+function hostReceiptManual(id){
+  if(!H||H.phase!=='receipt'||!H.receipt||H.receipt.id!==id||H.receiptManual)return;
+  H.receiptManual=true;
+  if(H.receiptTimer){clearTimeout(H.receiptTimer);H.receiptTimer=null;}
+  console.log('[receipt] 改成滑鼠控制，停止倒數');
+}
+function hostCloseReceipt(id){
+  if(!H||H.phase!=='receipt'||!H.receipt||H.receipt.id!==id)return;
+  if(H.receiptTimer){clearTimeout(H.receiptTimer);H.receiptTimer=null;}
+  hostReset('receipt_closed');
+}
+// 這台電腦上的使用者動了滑鼠／按了關閉 → 通知主控電腦（主控電腦自己就直接處理）
+function receiptControl(id,what){
+  if(isHost()){if(what==='close')hostCloseReceipt(id);else hostReceiptManual(id);return;}
+  if(!db)return;
+  var v={};v[what]=true;v.at=Date.now();
+  db.ref(RECEIPT_CTL_PATH+'/'+id).update(v).catch(function(e){console.warn('[receipt] 通知主控電腦失敗',e.message);});
 }
 
 // ── 畫面 ──
@@ -3106,32 +3140,73 @@ function receiptHtml(r){
   h+='<div class="rc-hr"></div>';
   h+='<div class="rc-sec">— 電子收據 —</div><div class="rc-qr">'+qrSvg(receiptUrl(r.id))+'</div><div class="rc-qrcap">掃描 QR Code 取得收據文字檔</div>';
   h+='<div class="rc-thanks">謝謝惠顧　你的價值，不只一個數字</div>';
+  h+='<button type="button" class="rc-close" id="receipt-close">關閉並重新開始</button>';
   return h;
 }
 var shownReceiptId=null,receiptAnim=null;
 function renderReceipt(s){
   var ov=document.getElementById('receipt-overlay');if(!ov)return;
   var r=s&&s.phase==='receipt'&&s.receipt;
-  if(!r){if(shownReceiptId){ov.classList.add('hidden');shownReceiptId=null;if(receiptAnim)cancelAnimationFrame(receiptAnim);receiptAnim=null;}return;}
+  if(!r){receiptWheel=null;if(shownReceiptId){ov.classList.add('hidden');shownReceiptId=null;if(receiptAnim)cancelAnimationFrame(receiptAnim);receiptAnim=null;}return;}
   if(shownReceiptId===r.id)return;
   shownReceiptId=r.id;
   var paper=document.getElementById('receipt-paper');
   paper.innerHTML=receiptHtml(r);
   ov.classList.remove('hidden');
   var start=r.shownAt||nowSrv();
+  receiptManualY=null; // null＝自動捲動；數字＝滑鼠控制，目前往下捲了幾 px
+  var lastY=0;
+  function totalScroll(){
+    var k=window.innerWidth*(1-2*RECEIPT_SIDE_MARGIN)/paper.offsetWidth;
+    return Math.max(0,paper.offsetHeight*k-window.innerHeight);
+  }
+  receiptWheel=function(dy){
+    if(shownReceiptId!==r.id)return;
+    if(receiptManualY===null){receiptManualY=lastY;receiptControl(r.id,'manual');}
+    receiptManualY=Math.max(0,Math.min(totalScroll(),receiptManualY+dy));
+    step1();
+  };
+  var btn=document.getElementById('receipt-close');
+  if(btn)btn.onclick=function(e){e.stopPropagation();btn.disabled=true;btn.textContent='重新開始中…';receiptControl(r.id,'close');};
   function step(){
     if(shownReceiptId!==r.id)return;
+    step1();
+    receiptAnim=requestAnimationFrame(step);
+  }
+  function step1(){
     var W=window.innerWidth,Hh=window.innerHeight;
     var k=W*(1-2*RECEIPT_SIDE_MARGIN)/paper.offsetWidth;
     var total=Math.max(0,paper.offsetHeight*k-Hh);
-    var t=(nowSrv()-start-RECEIPT_SCROLL_DELAY)/RECEIPT_SCROLL_MS;
-    t=Math.max(0,Math.min(1,t));
-    var e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2; // 緩入緩出
-    paper.style.transform='translateX(-50%) translateY('+(-total*e)+'px) scale('+k+')';
-    receiptAnim=requestAnimationFrame(step);
+    var y;
+    if(receiptManualY!==null){y=Math.min(receiptManualY,total);}
+    else{
+      var t=(nowSrv()-start-RECEIPT_SCROLL_DELAY)/RECEIPT_SCROLL_MS;
+      t=Math.max(0,Math.min(1,t));
+      var e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2; // 緩入緩出
+      y=total*e;
+    }
+    lastY=y;
+    paper.style.transform='translateX(-50%) translateY('+(-y)+'px) scale('+k+')';
   }
   step();
 }
+// 滑鼠滾輪／觸控板／觸控螢幕：一動就改成手動控制（不再自動捲、不再倒數）
+var receiptManualY=null,receiptWheel=null;
+(function(){
+  var ov=document.getElementById('receipt-overlay');if(!ov)return;
+  ov.addEventListener('wheel',function(e){
+    if(!receiptWheel||ov.classList.contains('hidden'))return;
+    e.preventDefault();
+    var dy=e.deltaMode===1?e.deltaY*40:(e.deltaMode===2?e.deltaY*window.innerHeight:e.deltaY);
+    receiptWheel(dy);
+  },{passive:false});
+  var ty=null;
+  ov.addEventListener('touchstart',function(e){ty=e.touches[0].clientY;},{passive:true});
+  ov.addEventListener('touchmove',function(e){
+    if(!receiptWheel||ty===null)return;e.preventDefault();
+    var y=e.touches[0].clientY;receiptWheel(ty-y);ty=y;
+  },{passive:false});
+})();
 
 // ── Arduino（Web Serial）：RFID 讀卡（TAG / TAG_OFF）與敲槌（HIT）──
 // 第一次使用：在主控電腦的系統設定頁按「連接 Arduino」，選 RFID 讀卡機（之後敲槌按鈕也一樣再選一次）。

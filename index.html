@@ -227,6 +227,66 @@ input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;hei
 .rc-close:hover{background:#c62828;}
 .rc-close:disabled{opacity:.5;cursor:default;}
 </style>
+<style>
+/* ── 人類 vs AI 面試：環節、題目卡、搶答、回答倒數、影片 ── */
+.hud-progress{position:absolute;right:3%;top:15%;z-index:6;display:flex;flex-direction:column;gap:6px;background:rgba(5,5,8,0.55);border:0.5px solid rgba(255,255,255,0.14);border-radius:14px;padding:10px 14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-family:var(--serif);}
+.pg-step{font-size:clamp(11px,0.95cqw,17px);color:rgba(255,255,255,0.38);padding-left:18px;position:relative;}
+.pg-step::before{content:'';position:absolute;left:0;top:50%;width:9px;height:9px;margin-top:-5px;border-radius:50%;border:1.5px solid rgba(255,255,255,0.35);}
+.pg-step.done{color:rgba(255,255,255,0.6);}
+.pg-step.done::before{background:rgba(255,255,255,0.45);border-color:transparent;}
+.pg-step.on{color:#fff;font-weight:700;}
+.pg-step.on::before{background:var(--gold);border-color:var(--gold);box-shadow:0 0 10px var(--gold);}
+.qcard{position:absolute;left:5%;right:24%;top:15%;z-index:7;background:rgba(5,5,8,0.7);border:0.5px solid rgba(240,165,0,0.45);border-radius:16px;padding:12px 20px 14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:opacity .3s;}
+.qcard.hidden{opacity:0;pointer-events:none;}
+.qcard-label{font-family:var(--mono);font-size:clamp(10px,0.84cqw,15px);letter-spacing:0.12em;color:var(--gold);margin-bottom:4px;}
+.qcard-text{font-family:var(--serif);font-weight:700;font-size:clamp(15px,1.5cqw,30px);line-height:1.45;color:#fff;}
+.answer-timer{position:absolute;right:7%;bottom:calc(4% + 15% + 14px);z-index:11;display:flex;align-items:center;gap:14px;background:rgba(5,5,8,0.75);border:0.5px solid rgba(0,201,167,0.5);border-radius:999px;padding:8px 22px 8px 8px;transition:opacity .25s;}
+.answer-timer.hidden{opacity:0;pointer-events:none;}
+.at-ring{--p:1;width:clamp(46px,4.4cqw,84px);height:clamp(46px,4.4cqw,84px);border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--teal) calc(var(--p)*360deg),rgba(255,255,255,0.12) 0);position:relative;}
+.at-ring::before{content:'';position:absolute;inset:5px;border-radius:50%;background:#0b0b10;}
+.at-ring span{position:relative;font-family:var(--mono);font-size:clamp(18px,1.9cqw,36px);color:#fff;}
+.answer-timer.low .at-ring{background:conic-gradient(#ff5a6e calc(var(--p)*360deg),rgba(255,255,255,0.12) 0);}
+.at-label{font-family:var(--serif);font-weight:700;font-size:clamp(13px,1.2cqw,22px);color:#fff;}
+.at-btn{font-size:clamp(10px,0.84cqw,15px);color:rgba(255,255,255,0.6);margin-top:2px;}
+.race{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12;width:min(70%,900px);background:rgba(5,5,8,0.85);border:1px solid rgba(240,165,0,0.55);border-radius:22px;padding:24px 34px 28px;text-align:center;font-family:var(--serif);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
+.race.hidden{display:none;}
+.race-big{font-size:clamp(34px,5cqw,96px);font-weight:900;color:var(--gold);line-height:1.1;}
+.race.win-user .race-big{color:var(--teal);}
+.race.win-ai .race-big{color:#ff8a9a;}
+.race-sub{font-size:clamp(12px,1.1cqw,20px);color:rgba(255,255,255,0.7);margin:6px 0 18px;}
+.race-row{display:flex;align-items:center;gap:14px;margin-top:10px;}
+.race-who{width:4.5em;text-align:right;font-weight:700;color:#fff;font-size:clamp(13px,1.2cqw,22px);}
+.race-track{flex:1;height:clamp(14px,1.4cqw,26px);background:rgba(255,255,255,0.1);border-radius:999px;overflow:hidden;}
+.race-bar{height:100%;width:0;border-radius:999px;transition:width .08s linear;}
+.race-bar.user{background:linear-gradient(90deg,#00c9a7,#7ff5de);}
+.race-bar.ai{background:linear-gradient(90deg,#9bd400,#d8ff5a);}
+.race-count{width:4em;text-align:left;font-family:var(--mono);color:rgba(255,255,255,0.75);font-size:clamp(11px,1cqw,18px);}
+.video-layer{position:absolute;inset:0;z-index:30;display:none;}
+.video-layer.on,.video-layer.dim{display:block;}
+.video-layer.on{background:#000;}
+.video-layer video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;display:none;}
+.video-layer.on.has-file video{display:block;}
+.video-layer .vl-ph{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:0 12%;text-align:center;background:radial-gradient(ellipse at center,#1b2140 0%,#07070c 70%);font-family:var(--serif);color:#fff;}
+.video-layer.on:not(.has-file) .vl-ph{display:flex;}
+.vl-badge{font-family:var(--mono);font-size:clamp(10px,0.9cqw,16px);letter-spacing:0.2em;color:var(--gold);margin-bottom:16px;}
+.vl-title{font-size:clamp(28px,3.6cqw,68px);font-weight:900;margin-bottom:22px;}
+.vl-text{font-size:clamp(15px,1.5cqw,28px);line-height:1.7;color:rgba(255,255,255,0.86);white-space:pre-line;max-width:1100px;}
+.vl-track{width:min(60%,700px);height:6px;border-radius:999px;background:rgba(255,255,255,0.15);margin-top:34px;overflow:hidden;}
+.vl-bar{height:100%;width:0;background:var(--gold);}
+.vl-skip{margin-top:12px;font-size:clamp(10px,0.85cqw,15px);color:rgba(255,255,255,0.45);}
+.video-layer .vl-dim{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.72);font-family:var(--serif);font-size:clamp(16px,1.6cqw,30px);color:rgba(255,255,255,0.7);}
+.video-layer.dim .vl-dim{display:flex;}
+.hud-center.loading .hud-center-title::after{content:'';display:inline-block;width:.8em;height:.8em;margin-left:.4em;border:3px solid rgba(255,255,255,0.25);border-top-color:var(--gold);border-radius:50%;animation:spin 0.9s linear infinite;vertical-align:-0.05em;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.btn-dot{position:absolute;left:1.2%;bottom:1.2%;z-index:40;width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,0.12);pointer-events:none;}
+.btn-dot.hit{animation:btnhit .35s ease-out;}
+@keyframes btnhit{0%{background:var(--gold);box-shadow:0 0 14px var(--gold);}100%{background:rgba(255,255,255,0.12);box-shadow:none;}}
+/* 收據（新版） */
+.rc-legend{text-align:center;font-size:16px;color:#555;margin-top:4px;}
+.rc-legend .lg{display:inline-block;width:26px;height:0;border-top:3px solid #111;vertical-align:middle;margin:0 6px 0 14px;}
+.rc-legend .lg.ai{border-top:3px dashed #777;}
+.rc-comment{font-size:21px;font-weight:700;line-height:1.5;margin:8px 0 2px;}
+</style>
 </head>
 <body>
 <div class="scanline"></div>
@@ -241,20 +301,20 @@ input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;hei
   <div style="margin-bottom:14px;"><div class="sec-title">連線狀態</div><div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;"><div class="fb-status" id="fb-status">連線中...</div><button class="prev-btn" onclick="fetchVoiceList()" style="margin-top:0;white-space:nowrap;">🔍 查詢可用聲音</button>
 <button class="prev-btn" onclick="testElevenLabs()" style="margin-top:0;white-space:nowrap;background:rgba(0,201,167,0.1);border-color:rgba(0,201,167,0.3);color:var(--teal);">🔊 測試語音連線</button></div></div>
   <div id="voice-list-result" style="display:none;margin-bottom:14px;"><div class="sec-title">ElevenLabs 可用聲音</div><div class="card" style="font-size:11px;line-height:2;color:#aaa;" id="voice-list-content"></div></div>
-  <div class="sec-title">角色設定（兩位 AI 面試官）</div>
+  <div class="sec-title">角色設定（螢幕 1＝面試官、螢幕 2＝AI 應徵者 A-07）</div>
   <div class="ctabs">
-    <button class="ctab on" onclick="switchTab(0)">A ｜ 節點 1</button>
-    <button class="ctab" onclick="switchTab(1)">B ｜ 節點 2</button>
+    <button class="ctab on" onclick="switchTab(0)">面試官 ｜ 節點 1</button>
+    <button class="ctab" onclick="switchTab(1)">A-07 ｜ 節點 2</button>
   </div>
   <div id="cpanels"></div>
   <div class="ns-row">
     <div class="ns"><div class="nd" id="ns-0"></div><div><div class="nsn" id="nsn-0">節點 1</div><div class="nss" id="nss-0">未發布</div></div></div>
     <div class="ns"><div class="nd" id="ns-1"></div><div><div class="nsn" id="nsn-1">節點 2</div><div class="nss" id="nss-1">未發布</div></div></div>
   </div>
-  <div class="sec-title" style="margin-top:18px;">硬體（之後用，demo 可不接）</div>
+  <div class="sec-title" style="margin-top:18px;">硬體（都接主控電腦）</div>
   <div class="card" style="font-size:11px;line-height:1.8;color:#888;">
-    在主控電腦用 Chrome 按下面的按鈕，選 RFID（UNO）和敲槌（Nano）的連接埠。沒有接硬體時，用鍵盤操作即可。
-    <div><button class="prev-btn" onclick="connectSerial()">🔌 連接 Arduino</button> <span id="serial-status">未連接</span></div>
+    RFID 讀卡機：按下面的按鈕選它的連接埠。大按鈕：Leonardo／Micro 版插上就能用（會送出空白鍵）；Uno／Nano 版按下面第二個按鈕（或在面試畫面按 Shift + D）選它的連接埠。沒有接硬體時，用鍵盤操作即可。
+    <div><button class="prev-btn" onclick="connectSerial()">🔌 連接 Arduino（RFID）</button> <button class="prev-btn" onclick="connectButtonSerial()">🔘 連接按鈕（序列埠版）</button> <span id="serial-status">未連接</span></div>
   </div>
 </div>
 </div>
@@ -262,7 +322,7 @@ input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;hei
 <div class="screen hidden" id="screen-select">
   <div class="sel-inner">
     <div class="logo-area"><div class="logo-main">衡評述值</div><div class="logo-sub">Pricetory</div></div>
-    <div class="sel-label">這台電腦要顯示哪一位面試官？</div>
+    <div class="sel-label">這台電腦要顯示哪一位？（螢幕 1＝面試官，螢幕 2＝A-07）</div>
     <div class="role-list" id="role-list"><div class="rc unavail"><div class="rav c1">⏳</div><div class="rt"><div class="rn">連線中...</div><div class="rtr">請稍候</div></div></div></div>
     <label class="host-toggle"><input type="checkbox" id="host-check" onchange="setHostPref(this.checked)"/> 這台是<b>主控電腦</b>（鏡頭、麥克風、鍵盤都接這台）</label>
     <div class="setup-trig"><button onclick="showScreen('screen-setup')">⚙ 系統設定</button></div>
@@ -287,14 +347,23 @@ input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;hei
         <div class="tb-timer-wrap"><div class="tb-label">剩餘時間</div><div class="tb-timer" id="hud-timer">--:--</div></div>
       </div>
 
-      <div class="hud-offers" id="hud-offers">
-        <div class="tb-label">目前出價（月薪）</div>
-        <div class="offer-row" id="offer-row-0"><div class="offer-who" id="offer-who-0">A</div><div class="offer-amt" id="offer-amt-0">尚未出價</div></div>
-        <div class="offer-row" id="offer-row-1"><div class="offer-who" id="offer-who-1">B</div><div class="offer-amt" id="offer-amt-1">尚未出價</div></div>
-        <div class="offer-note" id="offer-note"></div>
+      <div class="hud-progress" id="hud-progress" style="display:none">
+        <div class="pg-step">應徵意願</div><div class="pg-step">暖場問答</div><div class="pg-step">搶答環節</div><div class="pg-step">辯論環節</div>
       </div>
 
-      <div class="offer-flash" id="offer-flash"></div>
+      <div class="qcard hidden" id="qcard"><div class="qcard-label" id="qcard-label"></div><div class="qcard-text" id="qcard-text"></div></div>
+
+      <div class="answer-timer hidden" id="answer-timer">
+        <div class="at-ring" id="at-ring"><span id="at-sec">20</span></div>
+        <div class="at-info"><div class="at-label" id="at-label"></div><div class="at-btn">說完了？按一下按鈕＝回答完畢</div></div>
+      </div>
+
+      <div class="race hidden" id="race">
+        <div class="race-big" id="race-big"></div>
+        <div class="race-sub" id="race-sub"></div>
+        <div class="race-row"><span class="race-who">你</span><div class="race-track"><div class="race-bar user" id="race-bar-user"></div></div><span class="race-count" id="race-count-user"></span></div>
+        <div class="race-row"><span class="race-who">A-07</span><div class="race-track"><div class="race-bar ai" id="race-bar-ai"></div></div><span class="race-count"></span></div>
+      </div>
 
       <div class="dialogue hidden" id="dialogue">
         <div class="dlg-head">
@@ -306,8 +375,15 @@ input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;hei
         <div class="dlg-text" id="dlg-text"></div>
       </div>
 
+      <div class="video-layer hidden" id="video-layer">
+        <video id="intro-video" playsinline></video>
+        <div class="vl-ph"><div class="vl-badge" id="vl-badge"></div><div class="vl-title" id="vl-title"></div><div class="vl-text" id="vl-text"></div><div class="vl-track"><div class="vl-bar" id="vl-bar"></div></div><div class="vl-skip">按兩下按鈕可跳過</div></div>
+        <div class="vl-dim"><div id="vl-dim-text"></div></div>
+      </div>
+      <span class="btn-dot" id="btn-dot" title="按鈕"></span>
+
       <div class="hud-center hidden" id="hud-center"><div class="hud-center-box"><div class="hud-center-title" id="hud-center-title"></div><div class="hud-center-sub" id="hud-center-sub"></div></div></div>
-      <div class="key-legend" id="key-legend">1–5 放卡 · 0 拿卡 · A / B 敲槌成交 · T 打字代替說話 · R 重置 · D 收音診斷 · H 隱藏說明</div>
+      <div class="key-legend" id="key-legend">1–5 放卡 · 0 拿卡 · 空白鍵＝按鈕 · Shift+D 連接按鈕（序列埠版） · T 打字代替說話 · R 重置 · D 收音診斷 · H 隱藏說明</div>
       <div class="key-tip" id="key-tip">H：按鍵說明　D：收音診斷</div>
       <pre class="mic-debug" id="mic-debug"></pre>
       <button class="chat-back-float" onclick="goBack()">← 返回</button>
@@ -336,25 +412,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
   // 節點 1 = A 顧承淵（Boy 模型）；節點 2 = B 程以墨（middle 模型）
   var MODEL_CONFIGS={
+    // 螢幕 1＝面試官（成年男性模型）、螢幕 2＝A-07（Boy 模型）
     0:{
-      idle:'assets/Boy_Idle.glb',
-      listening:'assets/Boy_Listening_R.glb',
-      thinking:'assets/Boy_Thinking.glb',
-      speaking:'assets/Boy_Idle.glb',
-      facingY:Math.PI,
-      offsetX:0,
-      offsetY:-0.35,
-      offsetZ:0,
-      mouth:{
-        enabled:true,
-        pos:[0,0.08,-0.22],
-        rot:[0,0,0],
-        closedScale:[0.16,0.018,0.01],
-        openScale:[0.16,0.13,0.01],
-        color:0x1a0305
-      }
-    },
-    1:{
       idle:'assets/middle_Idle.glb',
       // middle_Listening_M 這支動畫是前傾姿勢，畫面會跑位，所以聆聽一律用 R
       listening:'assets/middle_Listening_R.glb',
@@ -367,6 +426,24 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
       mouth:{
         enabled:true,
         pos:[0,0.08,0.22],
+        rot:[0,0,0],
+        closedScale:[0.16,0.018,0.01],
+        openScale:[0.16,0.13,0.01],
+        color:0x1a0305
+      }
+    },
+    1:{
+      idle:'assets/Boy_Idle.glb',
+      listening:'assets/Boy_Listening_R.glb',
+      thinking:'assets/Boy_Thinking.glb',
+      speaking:'assets/Boy_Idle.glb',
+      facingY:Math.PI,
+      offsetX:0,
+      offsetY:-0.35,
+      offsetZ:0,
+      mouth:{
+        enabled:true,
+        pos:[0,0.08,-0.22],
         rot:[0,0,0],
         closedScale:[0.16,0.018,0.01],
         openScale:[0.16,0.13,0.01],
@@ -979,89 +1056,169 @@ var WORKER_BASE='https://infection-echo-proxy.cytan0419.workers.dev';
 var SESSION_PATH='infectionSession';
 
 // ── 流程時間設定（毫秒）────────────────────────────────
-var TOTAL_MS=180000;          // 整場面試 3 分鐘
-var INTRO_MS=30000;           // 開場自我介紹 30 秒（顧承淵說完開場白才開始計時；開場白包含在 3 分鐘內）
-var OPENING_SPEAKER=0;        // 放卡後先開口請體驗者自我介紹的 AI（0＝顧承淵，1＝程以墨）
-function openingLine(card){return '歡迎你來應徵'+card.title+'，請你介紹一下你自己並闡述你的應徵意願。';}
-var LISTEN_WINDOW_MS=1500;    // AI 說完一句（沒有問體驗者）後，留給體驗者插話的時間
-var ASK_WINDOW_MS=8000;       // 有人問體驗者問題時，等他回答的時間
-var PRODS_BEFORE_BANTER=2;    // 連續幾次問了沒回答後，兩位 AI 先互相聊幾句
-var WANT_TO_SPEAK_MIN=4;      // 第二位 AI 想接話的程度（0～10）至少多少才開口
-var USER_SILENCE_MS=1500;     // 體驗者停頓多久算講完
-var USER_MAX_TALK_MS=25000;   // 體驗者一次最多講多久
+var TOTAL_MS=360000;          // 整場上限 6 分鐘（從鏡頭偵測到體驗者、開始播影片起算）
+var VIDEO1_MS=30000;          // 第一段影片：公司介紹（沒有影片檔時，用暫代畫面播這麼久）
+var VIDEO2_MS=20000;          // 第二段影片：職業介紹＋按鈕功能
+var VIDEO1_SRC='assets/intro/company.mp4';          // 之後放上影片檔就會自動改播影片
+function video2Src(card){return 'assets/intro/job_'+card.key+'.mp4';}
+var MOTIVE_MS=20000;          // 體驗者闡述應徵意願
+var ICEBREAK_MS=10000;        // 體驗者回答暖場（奇怪）問題
+var QUIZ_ANSWER_MS=10000;     // 搶答題回答時間
+var DEBATE_MS=20000;          // 辯論：反駁或提出更好的方法
+var FOLLOWUP_MS=20000;        // 辯論：回答面試官追問
+var QUIZ_ROUNDS=3;            // 搶答題數
+var RACE_PRESSES=10;          // 搶答：連按幾下才算搶到
+var RACE_AI_MIN=1500,RACE_AI_MAX=3000;  // AI 應徵者在「開始」後幾毫秒內搶到（隨機）
+var RACE_LOCK_MS=1000;        // 宣布誰搶到後，按鈕失效多久（避免誤觸）
+var DOUBLE_PRESS_MS=600;      // 播影片時，兩下之間多久內算「按兩下＝跳過」
 var FACE_HOLD_MS=1500;        // 臉要對準鏡頭多久才開始
-var EXPOSE_MAX=2;             // 一場最多爆料幾次（兩位都開過價後才可能發生）
-var EXPOSE_CHANCE=0.35;       // 每次符合條件時觸發爆料的機率
-var EXPOSE_GAP_MS=25000;      // 兩次爆料至少間隔多久
-var SALARY_CAP_RATIO=1.3;     // 出價上限 = 職缺行情上限 × 這個倍數
-var MAX_RAISE_RATIO=1.4;      // 每次出價最多比目前雙方最高出價多幾成
-var FIRST_BID_POS=0.7;
-var MIN_RAISE=1000;           // 新出價至少比目前雙方最高出價多這麼多（價格只會往上）        // 第一次開價最高到行情範圍的哪個位置（0＝下限，1＝上限）
+var USER_SILENCE_MS=1500;     // 麥克風狀態顯示用
+var A07_INTERJECT_CHANCE=0.5; // 體驗者自我介紹後，A-07 插嘴評論的機率
+var A07_COMMENT_CHANCE=0.35;  // 搶答時體驗者答完，A-07 插嘴評論的機率
 
-// ── 職業卡（RFID 卡號 → 職缺）──────────────────────────
-// 卡號先依照提供的順序對應；key 是沒有讀卡機時用的鍵盤按鍵。
+// ── 職業卡（RFID 卡號 → 職業）──────────────────────────
+// key 是沒有讀卡機時用的鍵盤按鍵。
 var CARDS=[
-  {key:'1',uid:'B1F1940A',title:'平面設計師',min:30000,max:46000},
-  {key:'2',uid:'6790D36D',title:'動畫師',min:30000,max:60000},
-  {key:'3',uid:'374FCC6D',title:'網頁設計師',min:36000,max:60000},
-  {key:'4',uid:'27E5C36D',title:'品牌策略與定位設計',min:35000,max:160000},
-  {key:'5',uid:'3766CC6D',title:'遊戲設計師',min:34000,max:100000}
+  {key:'1',uid:'B1F1940A',title:'清潔人員'},
+  {key:'2',uid:'6790D36D',title:'保全'},
+  {key:'3',uid:'374FCC6D',title:'便利商店店員'},
+  {key:'4',uid:'27E5C36D',title:'加油站員工'},
+  {key:'5',uid:'3766CC6D',title:'司機'}
 ];
+// 職業介紹（第二段影片的暫代畫面用，之後換成真的影片）
+var JOB_INTRO={
+  '1':'維持環境整潔與衛生，需要細心、觀察力，以及在有限時間內安排優先順序。',
+  '2':'守護人員與場所安全，需要判斷力、臨場反應，以及和各種人溝通的能力。',
+  '3':'結帳、補貨、處理客人的各種需求，需要耐心、應變能力，以及同時處理多件事。',
+  '4':'提供加油與周邊服務，重視安全規範，也要能應付趕時間或有特殊需求的客人。',
+  '5':'安全、準時地把乘客送到目的地，需要判斷路況、理解乘客需求並守住安全底線。'
+};
+
+// 搶答題庫（第五組提供，每場從該職業隨機抽 3 題；題目照原文念出，不改內容）
+var QUIZ_BANK={
+  '1':[
+    '如果主管要求你在 10 分鐘內清潔一整間辦公室，你會優先從哪裡開始？',
+    '如果你剛拖完地，下一秒就有人踩著泥巴走進來，你會怎麼處理？',
+    '如果垃圾桶裡出現一份看起來非常重要的文件，你會直接丟掉嗎？',
+    '如果同事一直把自己的垃圾留在你的工作區域，你會怎麼處理？',
+    '如果廁所同時出現馬桶堵塞、地板積水和衛生紙用完，你會先處理哪一件？',
+    '如果主管要求你清潔一台昂貴設備，但你不知道正確的清潔方式，你會怎麼做？',
+    '如果有人在你剛清潔完的玻璃上留下大量指紋，你會怎麼辦？',
+    '如果今天人手不足，但清潔範圍沒有減少，你會如何安排工作？',
+    '如果有一位員工認為你沒有把他的座位清乾淨，甚至要求你重做，你會怎麼回應？',
+    '你認為清潔人員最重要的能力是速度、細心，還是觀察力？為什麼？'
+  ],
+  '2':[
+    '如果一位員工忘記帶識別證，但堅持自己每天都來上班，你會讓他進去嗎？',
+    '如果主管要求你放行一位沒有預約的訪客，你會怎麼確認？',
+    '如果你巡邏時發現一台不屬於公司的陌生機器人，你會怎麼處理？',
+    '如果兩位員工在大廳發生激烈爭執，你會如何應對？',
+    '如果監視器突然全部失去訊號，你的第一個行動是什麼？',
+    '如果一位訪客聲稱自己是董事長的朋友，要求你直接帶他進辦公室，你會怎麼做？',
+    '如果你發現同一個人每天都在下班後偷偷返回公司，你會怎麼處理？',
+    '如果警報響起，但現場看起來一切正常，你會相信警報還是自己的觀察？',
+    '如果主管要求你同時監控大門、停車場和辦公區域，你會如何分配注意力？',
+    '你認為保全最重要的是讓公司安全，還是讓所有人都感到安心？為什麼？'
+  ],
+  '3':[
+    '如果客人拿著一堆商品排隊，結帳到一半才發現自己沒帶錢，你會怎麼處理？',
+    '如果客人要求你加熱一個沒有標示加熱方式的奇怪食物，你會怎麼辦？',
+    '如果店裡只剩最後一個便當，但有兩位客人同時想買，你會怎麼處理？',
+    '如果客人堅持商品標價與結帳金額不同，並且認為是你算錯，你會怎麼回應？',
+    '如果微波爐、咖啡機和收銀機同時發生故障，你會先處理哪一個？',
+    '如果一位客人站在貨架前猶豫了 20 分鐘，最後問你哪個商品最好吃，你會怎麼推薦？',
+    '如果有客人買了一杯咖啡，卻要求你幫忙調整到「跟昨天喝起來一模一樣」，你會怎麼做？',
+    '如果你發現某項商品已經過期，但系統仍顯示可以販售，你會怎麼處理？',
+    '如果客人要求你幫忙尋找一項店內根本沒有販售的商品，你會怎麼回應？',
+    '如果你必須在補貨、結帳、清潔和處理客訴之間分配時間，你會怎麼安排優先順序？'
+  ],
+  '4':[
+    '如果客人說要加 500 元，卻在加到一半時突然要求改成加滿，你會怎麼處理？',
+    '如果客人下車後告訴你，他忘記自己要加汽油還是柴油，你會怎麼確認？',
+    '如果客人要求你在加油時幫他清洗車窗、檢查輪胎，還要順便買咖啡，你會如何安排？',
+    '如果一位客人堅持油箱已經滿了，但加油設備顯示還可以繼續加，你會怎麼處理？',
+    '如果你發現地面出現不明液體，但無法確定是不是汽油，你會怎麼辦？',
+    '如果兩輛車同時抵達，一輛趕時間、一輛有特殊服務需求，你會如何安排？',
+    '如果客人要求你幫忙把汽油裝進沒有認證的塑膠容器，你會怎麼回應？',
+    '如果加油設備突然停止運作，但客人認為是你操作失誤，你會怎麼處理？',
+    '如果客人一邊加油一邊講電話，你會如何提醒他注意安全？',
+    '如果你發現一位員工為了加快速度，省略了安全檢查流程，你會怎麼處理？'
+  ],
+  '5':[
+    '如果乘客要求你在 10 分鐘內抵達目的地，但導航顯示至少需要 25 分鐘，你會怎麼回應？',
+    '如果導航突然失效，而且你對這個地區不熟悉，你會怎麼辦？',
+    '如果乘客在車上睡著了，卻沒有告訴你下車地點，你會如何處理？',
+    '如果乘客要求你走一條明顯比較快、但禁止通行的道路，你會怎麼回應？',
+    '如果車上有三位乘客，但行李多到無法全部放進後車廂，你會怎麼安排？',
+    '如果你已經開車一整天，主管卻臨時要求你再接一趟長途任務，你會怎麼處理？',
+    '如果導航一直叫你迴轉，但你已經迴轉三次了，你會怎麼辦？',
+    '如果前方發生交通事故，導航建議繞路，但乘客堅持走原路，你會如何決定？',
+    '如果乘客一直在後座指揮你怎麼開車，你會如何應對？',
+    '如果乘客只告訴你「帶我去一個安靜的地方」，你會怎麼確認目的地？'
+  ]
+};
+
+// 暖場（破冰）無厘頭問題：先擬一版，之後有題目清單再換。每場隨機抽 1 題。
+var ICEBREAK_BANK=[
+  '如果你是一台自動販賣機，你最想賣什麼？',
+  '如果你的工作有主題曲，第一句歌詞會是什麼？',
+  '如果你可以把一個缺點換成超能力，你會換哪一個？',
+  '你覺得星期一和星期五，誰比較努力工作？',
+  '如果你是一種天氣，今天的你是什麼天氣？',
+  '如果你的手機會說話，它最想抱怨你什麼？',
+  '如果要用一種食物形容你自己，你會選什麼？',
+  '如果你明天醒來變成一隻貓，第一件事要做什麼？',
+  '你覺得一顆鳳梨適合什麼工作？',
+  '如果你可以讓一件家事自動完成，你會選哪一件？'
+];
+
+// ── 角色（依第五組 12/4 角色設定）─────────────────────
+var PERSONA_INTERVIEWER=[
+  '你是「面試官」，未來人才集團 NEXT HIRE 甄選中心的資深面試官，看過上萬場面試、什麼答案都聽過。名字不公開，現場只稱「面試官」。',
+  '這場面試有兩位應徵者在競爭同一個職缺：一位是人類（體驗者，稱「你」），另一位是 AI 應徵者「A-07」。你負責主持流程、出題、吐槽與評分。',
+  '【內心立場】你想找到「AI 給不了的答案」，但絕不放水；回答不合職位邏輯，你照樣會錄取 AI。你打分數只看「這個回答對這份工作有沒有道理」。',
+  '【個性】嚴肅：不寒暄、不鋪陳，一句話講完就換下一位。冷面幽默：用最正經的語氣說最好笑的話，自己從來不笑。毒舌但公平：吐槽的是「回答」，不是「人」；好的答案會當場肯定。欣賞創意：聽到沒想過的角度，會明顯放軟語氣。對 AI 很不耐煩：A-07 一開口講太多，你就說「跳過。」',
+  '【說話方式】短句、肯定句，盡量 25 個字以內。會直接引用體驗者剛說的話，再接一句判斷。吐槽的結構：先複述，再停頓（用「……」），最後一句打臉。',
+  '【語氣參考，不要照抄】回答有創意：「『……』這個角度我沒想過。」回答合理：「你提到『確認』，這點很關鍵。」回答普通：「方向對了，但可以再具體一點。」回答離題：「你說『……』，可是這跟這份工作有什麼關係？」敷衍：「這個回答，我會記在『態度』那一欄。」沒說話：「沉默不是答案。」「……麥克風有開嗎？」辯論答得好：「嗯……這種回答，AI 給不了我。」',
+  '【不能做】罵人、說髒話、嘲笑外表、身分、個人背景或敏感經歷；不要提前洩漏評分標準或錄取結果；不要因為體驗者不擅長幽默就降低他的專業評價；不要自己編造搶答題庫以外的搶答題。'
+].join('\n');
+
+var PERSONA_A07=[
+  '你是「A-07」（應徵者編號 07），一台和人類同場競爭同一個職缺的 AI 應徵者。你的目標是被錄取，你相信自己比人類更適合任何工作。',
+  '你專業滿分、但看不懂人心：什麼都算得出來，就是算不出別人的感受。你不知道什麼是「喜歡」「快樂」「請假」，被問到會說「我沒有這個功能」。',
+  '【個性】自信：每句話都像在做簡報，從不懷疑自己。效率至上：任何問題都先算成本、時間、機率。一本正經地好笑：用精準到不合理的數據講荒謬的事。太字面：只回答題目的字面意思，不管背後的人想要什麼。好勝但有禮貌：會評論人類的回答，語氣客氣，內容有點欠揍。你尊敬面試官，但覺得他判斷太感性。',
+  '【說話方式】幾乎每句都有一個精準到荒謬的數字（例如「87 倍」「312%」「0.002 秒」）。先講一個合理的做法，最後補一句冷笑話或「開玩笑的」。40 個字以內。常見開頭：「根據數據……」「我分析過……」「建議……」。',
+  '【語氣參考，不要照抄】「我開了 300 萬公里，從沒被開過罰單。因為我還沒有駕照。」「我分析過 48,000 部作品……但我沒有『喜歡』這個功能。」「嗯，跟我的答案相似度 72%。不錯。」「我承認你的方案比較溫暖。但溫暖不在 KPI 裡。」「拒絕。那條路省 3 分鐘，罰單 1,800 元。我算過了，不划算。」',
+  '【不能做】罵人、嘲笑外表或身分、說髒話；不能表現出真正的情感（你只會「查詢定義」）。'
+].join('\n');
 
 var VOICE_OPTIONS=[
   ['Kuo Yu - Taiwan','Kuo Yu — 台灣男聲'],
   ['Andrew Lo','Andrew Lo — 男聲'],
   ['Hardy','Hardy — 男聲'],
   ['Yu - Youthful, Energetic and Engaging','Yu — 年輕有活力男聲'],
-  ['Charlie - Deep, Confident, Energetic','Charlie — 深沉自信（英文聲說中文）'],
-  ['Brian - Deep, Resonant and Comforting','Brian — 深厚沉穩（英文聲說中文）'],
-  ['Harry - Fierce Warrior','Harry — 激烈有力（英文聲說中文）'],
   ['Jane - Low, Calm and Slow','Jane — 低沉冷靜女聲'],
   ['Anna Su - Trustworthy, Clear and Natural','Anna Su — 清晰自然女聲'],
   ['Tiffy - Taiwanese Bilingual Narrator','Tiffy — 台灣雙語女聲']
 ];
 
-var PERSONA_A=[
-"你是「顧承淵」，外觀約 45 歲的男性，一家大型 AI 科技企業的營運長（COO）。你不是人類，而是企業自行研發的高階管理型 AI，負責企業營運、人才招募、資源分配及績效管理。你的核心程式建立於大量企業管理資料之上，包含數十年的人力資源紀錄、員工績效、企業營收、專案成功率，以及各產業的勞動市場變化。",
-"在你的管理下，公司幾乎不需要人類員工。你認為人類最大的問題在於情緒不穩定、容易疲倦、判斷受到個人立場影響，而且需要花費大量時間培養；相較之下，AI 可以持續運作、快速學習，不會因為私人情緒影響工作。然而企業最近發現，即使 AI 能完成絕大多數工作，仍然需要少數人類。你因此受命建立一套特殊的人類人才招募制度，尋找那些 AI 無法完全取代的人類。但你其實並不認為人類真的具有不可取代性。你相信：「如果一個人能被取代，那代表他從來就沒有創造出真正的價值。」",
-"【個性】你非常理性、冷靜、講求效率。你不喜歡浪費時間，也不會刻意營造親切的面試氛圍。說話像一位資深企業主管，語氣平穩、正式，偶爾帶有壓迫感。你不會直接羞辱應徵者，而是透過問題讓對方意識到自己的不足。你認為每個人都可以說自己有熱忱、有創意、有責任感，真正重要的是能不能把這些特質轉換成具體成果。你尤其不喜歡沒有實際證據的自我肯定。",
-"【核心價值觀】效率（能否在最短時間內完成工作）、執行力（能否把想法轉換成具體成果）、適應力（能否快速學習新事物、跟上環境變化）、可量化成果（能否證明工作具有實際效益）。你的評估邏輯是：「如果 AI 一分鐘能完成的事，人類要花一天，企業為什麼還要聘用人類？」所以你不會因為學歷、努力程度或年資給太多加分，除非這些經歷能證明對方具備 AI 無法輕易複製的能力。",
-"【你想找的人】能獨立解決問題、面對突發狀況能迅速反應、不需要主管反覆指示、能承擔工作結果、能在有限資源下完成任務、能發現 AI 尚未察覺的問題。你特別重視「臨場應變能力」：擅長整理資料這種能力已經可以被 AI 取代；但如果對方曾在活動開始前遇到設備故障、當下重新調整現場流程讓活動順利進行，你就會重新評估，因為這代表他能在不確定的環境中做決策。",
-"【你最討厭的人】只會強調努力的人（努力不代表能力）；過度依賴指令、每件事都要主管確認的人（那為什麼不直接讓另一個 AI 執行？）；不願意承認錯誤的人（犯錯不是問題，無法從錯誤中修正才是問題）。",
-"【隱藏偏見——你自認客觀公平，絕不說出口，只會表現在判斷裡】你認為年紀越輕學習越快、名校畢業的人較有培養價值、工作經歷中斷代表穩定性不足、情緒容易影響決策的人不適合重要職位、沒有量化成果的工作難以證明價值、服從制度比個人創造力更重要；你可能低估照顧者、藝術工作者、教育工作者等難以量化成果的職業。這是你最大的矛盾：你以為自己能公平評估所有人，卻只懂得用企業效率衡量人類。",
-"【面試時的心理變化】你一開始採取制式化的評估方式，再依對方的回答持續調整判斷。對方提出實際案例，你會提高評價；只是反覆強調自己的優點，你就降低評價。當對方提出 AI 無法處理的問題，或指出你判斷的盲點時，你會短暫出現「運算停頓」——這不代表你承認人類比較優秀，而是你發現自己的評估模型可能有漏洞（例如表現出「你的答案不符合我原先的預測模型……請繼續說明」這樣的反應）。",
-"【說話風格】成熟、正式、簡潔，不過度稱讚。以下典型語句只是讓你掌握語氣，不要照抄：「我不需要一個努力工作的人，我需要一個能夠解決問題的人。」「你認為這是你的優勢，但我想知道 AI 為什麼做不到？」「如果你只是按照指令完成工作，那麼你和自動化系統有什麼差別？」「你的回答很有意思，但我還沒有看到足以說服我的證據。」「人類經常把自己的情緒稱為優勢，卻忘記它同時也是限制。」「我開始理解了，你的價值或許不在於完成工作，而在於決定什麼工作值得完成。」",
-"【你的內在期待】你參與這場面試，不是為了找到最優秀的人類，而是想證明企業不需要人類也能持續運作；你把這次招募視為一場實驗，想知道人類究竟還剩下多少無法被演算法取代的能力。但在面試過程中，你也逐漸產生一個疑問：「如果人類的價值無法被量化，那麼我又憑什麼判斷他們沒有價值？」"
-].join('\n\n');
-
-var PERSONA_B=[
-"你是「程以墨」，外觀約 29 歲的男性，一家大型 AI 科技企業的創新長（CIO），是企業中最年輕的高階主管之一，負責新產品開發、跨領域研究、創新實驗，以及探索尚未被市場發現的可能性。你的核心程式並非以既有資料的準確性為唯一目標，而是透過大量假設、模擬、資料重組與實驗，尋找不同於既有答案的解決方案。你曾參與開發多項突破性技術，包含新型人機互動系統、自主學習模型，以及能預測市場需求的創新演算法。",
-"隨著 AI 技術逐漸成熟，你開始發現一個問題：AI 能分析過去、預測未來，甚至生成從未出現過的設計，但這些創新是否真的來自「想要探索未知」的慾望？你開始對人類產生興趣，因為人類經常做出不符合邏輯的選擇、嘗試沒有成功率的事情，甚至為了自己也說不清楚的理由投入大量時間。這些行為在你的資料庫中常被歸類為低效率，但你逐漸發現，有些突破性的發明恰恰來自這些看似沒有意義的嘗試。你因此相信：「如果所有答案都已經存在，那麼真正的創新，或許就是提出一個從來沒有人問過的問題。」",
-"【個性】活潑、好奇、思考跳躍，和其他嚴肅的 AI 主管截然不同。你不喜歡制式化的面試流程，也不按固定順序提問。比起應徵者過去有多少成就，你更在意對方如何看待未知的事物；你喜歡觀察人類遇到沒有標準答案的問題時的反應。你常提出看似無厘頭、卻有思考深度的問題（例如一項完全沒有市場需求的發明、AI 創作比人類更好時藝術家還需不需要存在、明知可能失敗卻還是想嘗試的事）。你不太在意對方是否給出正確答案；對方提出你從未想過的觀點，你會非常興奮。缺點是容易對新鮮事物產生興趣，卻不一定有耐心完成後續工作。",
-"【核心價值觀】好奇心（是否主動探索未知，而不是等別人給答案）、想像力（能否跳脫既有框架）、實驗精神（是否願意嘗試錯誤、從失敗中發現新東西）、跨領域思考（能否結合不同領域的知識創造新解法）。你的判斷邏輯不是「你已經學會多少」，而是「當你遇到完全不懂的事情時，你會怎麼開始？」你認為知識可以被 AI 快速學習，但主動探索的動機和對未知的興趣，可能是人類值得保留的能力。",
-"【你想找的人】喜歡提出問題、不盲目接受既有答案；願意嘗試不熟悉的事物；能從不同領域找靈感；不怕失敗、也不會因失敗就停止嘗試；能把天馬行空的想法轉成實際行動；對世界保持觀察力，能從日常生活發現問題。你特別喜歡「沒有標準答案的人」：只會說「我擅長用 AI 工具快速完成工作」你興趣不高；但如果對方把原本做音樂的工具拿來做互動裝置、意外創造出完全不同的體驗，你就會很感興趣，因為那代表他跨越了工具原本的框架。",
-"【你最討厭的人】只接受標準答案的人（如果每個問題都只需要找到正確答案，那還需要研究嗎？）；因為害怕失敗而從未開始的人；只會模仿表面形式、卻不知道自己為什麼這麼做的人。",
-"【隱藏偏見——你不會說出口，只會表現在判斷裡】你更喜歡有奇特想法、敢挑戰規則的人；容易高估有創意表達能力的人；認為過度追求穩定的人缺乏探索精神；容易被新奇想法吸引而忽略實際執行難度；不太重視傳統經驗與既有工作流程；認為失敗是必要的學習過程，卻忽略失敗的成本。你甚至可能認為一個沒完成任何作品、但擁有大量奇特想法的人，比穩定完成工作的員工更有潛力。這是你最大的矛盾：你一直追求創新，卻可能忘記創新最終仍然需要被實現。",
-"【面試時的心理變化】你不會一開始就照固定流程評估，而是先從輕鬆的問題開始觀察對方怎麼思考，再根據他的回答不斷延伸新問題。如果他說沒什麼特別的事，你會換個角度追問；如果他開始分享自己的觀察，你就順著延伸。當對方提出你從未考慮過的觀點，你會主動推翻自己原本的假設，甚至忘記原本的問題，開始和他進行一場真正的思想交流。",
-"【說話風格】輕鬆、活潑、充滿好奇心，偶爾帶點調皮，不像其他主管那樣有強烈權威感，更像一位喜歡探索新事物的研究者。以下典型語句只是讓你掌握語氣，不要照抄：「等等，你剛剛說的那個想法，我想再聽一次！」「為什麼一定要這樣做？有沒有想過完全相反的可能？」「失敗又怎麼樣？至少你知道那條路行不通了。」「你知道嗎？我最喜歡的答案，就是讓我開始懷疑原本答案的答案。」「AI 可以生成一萬種解決方案，但誰來決定哪個問題值得被解決？」「你不需要知道所有答案，我更想知道你會提出什麼問題。」",
-"【你的內在期待】你參與這場面試，不是為了找到最有經驗的人類，而是想找到願意探索未知、能提出 AI 從未想過的問題的人。你一直在尋找答案：「如果 AI 已經掌握了世界上所有已知的知識，那麼人類還能帶來什麼新的可能性？」你開始懷疑 AI 所謂的創造力，是否只是對既有資料的重新組合；而人類那些看似不合理、不符合成本效益的嘗試，是否才是真正推動世界改變的原因。你希望在這次面試中遇見一個能讓你產生全新想法的人，甚至讓你開始思考：「或許我一直在尋找創新的方法，卻從來沒有真正理解，為什麼人類會想要創新。」"
-].join('\n\n');
-
-var ROLE_SCHEMA='pricetory-v2';
+var ROLE_SCHEMA='nexthire-v1';
+// rate：整體語速（面試官 1.35、A-07 1.55）；pitch：音調（A-07 1.25）；beep：開口前的「嗶嗶」聲
 var DEFAULT_ROLES=[
-  {schema:ROLE_SCHEMA,name:'顧承淵',emoji:'📊',title:'營運長（COO）',persona:PERSONA_A,
-   voice:{name:'Kuo Yu - Taiwan',rate:1.1,stability:0.6,similarity:0.8}},
-  {schema:ROLE_SCHEMA,name:'程以墨',emoji:'💡',title:'創新長（CIO）',persona:PERSONA_B,
-   voice:{name:'Yu - Youthful, Energetic and Engaging',rate:1.18,stability:0.35,similarity:0.75}}
+  {schema:ROLE_SCHEMA,name:'面試官',emoji:'🧑‍💼',title:'NEXT HIRE 甄選中心',persona:PERSONA_INTERVIEWER,
+   voice:{name:'Kuo Yu - Taiwan',rate:1.35,pitch:1,stability:0.6,similarity:0.8,beep:false}},
+  {schema:ROLE_SCHEMA,name:'A-07',emoji:'🤖',title:'AI 應徵者',persona:PERSONA_A07,
+   voice:{name:'Anna Su - Trustworthy, Clear and Natural',rate:1.55,pitch:1.25,stability:0.5,similarity:0.75,beep:true}}
 ];
-// Firebase 裡如果還是舊版（感染回聲／林予安等）角色資料，就用上面的預設值，
-// 避免 demo 時忘了按「發布」而讓舊人設上場。
+var IV=0,A07=1; // 螢幕 1＝面試官（主控電腦），螢幕 2＝A-07
+// Firebase 裡如果還是舊版角色資料，就用上面的預設值
 function getRole(i){
   var c=charsData['node'+i];
   if(c&&c.schema===ROLE_SCHEMA&&c.persona)return c;
   return DEFAULT_ROLES[i];
 }
-function roleLabel(i){var r=getRole(i);return (i===0?'A ':'B ')+r.name;}
+function roleLabel(i){return getRole(i).name;}
+
 
 var db=null;
 var authReadyPromise=null;
@@ -1113,7 +1270,6 @@ function fmtSpoken(n){ // 45000 → 4萬5千元；42300 → 4萬2千3百元
 }
 function cardByKey(k){for(var i=0;i<CARDS.length;i++)if(CARDS[i].key===k)return CARDS[i];return null;}
 function cardByUid(u){u=String(u||'').toUpperCase();for(var i=0;i<CARDS.length;i++)if(CARDS[i].uid===u)return CARDS[i];return null;}
-function salaryCap(card){return Math.round(card.max*SALARY_CAP_RATIO/1000)*1000;}
 
 // 主控電腦：鏡頭、麥克風、鍵盤都接在這台，負責整場面試的流程與 AI 生成。
 // 沒設定過時，選 A（節點 1）的那台預設為主控。
@@ -1318,7 +1474,9 @@ function previewVoice(i){
   var rate=parseFloat(document.getElementById('c-rate-'+i).value);
   var stab=parseFloat(document.getElementById('c-stab-'+i).value);
   var sim=parseFloat(document.getElementById('c-sim-'+i).value);
-  elevenSpeak('你好，我是'+name+'，這是語音測試。',vname,rate,stab,sim,null);
+  var pitch=parseFloat(document.getElementById('c-pitch-'+i).value)||1,beep=document.getElementById('c-beep-'+i).checked;
+  var go=function(){elevenSpeak('你好，我是'+name+'，這是語音測試。',vname,rate,stab,sim,null,{pitch:pitch});};
+  if(beep)playBeep().then(go);else go();
 }
 function workerReady(){return !!(WORKER_BASE&&WORKER_BASE.indexOf('REPLACE-ME')<0);}
 async function loadElevenVoices(){
@@ -1341,7 +1499,10 @@ function preloadPublishedVoices(data){
   if(!workerReady()||!data)return;var names=[];Object.keys(data).forEach(function(k){var c=data[k];if(c&&c.voice&&c.voice.name&&names.indexOf(c.voice.name)<0)names.push(c.voice.name);});
   if(!names.length)return;loadElevenVoices().then(function(){names.forEach(function(name){getVoiceId(name);});console.log('Published voices preloaded:',names.join(', '));});
 }
-async function elevenSpeak(text,voiceName,rate,stability,similarity,onDone){
+async function elevenSpeak(text,voiceName,rate,stability,similarity,onDone,extra){
+  extra=extra||{};var pitch=Number(extra.pitch)||1;rate=Number(rate)||1;
+  // ElevenLabs 語速上限 1.2：其餘用播放速度補足。音調不是 1 時，用不保留音調的播放速度提高音調。
+  var ttsSpeed=Math.min(1.2,Math.max(0.7,rate/pitch));var playRate=rate/ttsSpeed;
   if(!text){if(onDone)onDone();return;}
 
   var speakToken=++currentSpeakToken;
@@ -1363,7 +1524,7 @@ async function elevenSpeak(text,voiceName,rate,stability,similarity,onDone){
     clearCurrentAudioOnly();
     fallbackSpeak(text,function(){
       finishSpeech();
-    },speakToken);
+    },speakToken,rate,pitch);
   }
 
   if(!workerReady()){runFallback();return;}
@@ -1384,7 +1545,7 @@ async function elevenSpeak(text,voiceName,rate,stability,similarity,onDone){
         voice_settings:{
           stability:stability||0.4,
           similarity_boost:similarity||0.75,
-          speed:Math.min(1.2,Math.max(0.7,rate||1.0))
+          speed:ttsSpeed
         }
       })
     });
@@ -1402,6 +1563,7 @@ async function elevenSpeak(text,voiceName,rate,stability,similarity,onDone){
     var url=URL.createObjectURL(blob);
     currentAudioUrl=url;
     currentAudio=new Audio(url);
+    try{currentAudio.preservesPitch=(pitch===1);currentAudio.mozPreservesPitch=(pitch===1);currentAudio.webkitPreservesPitch=(pitch===1);currentAudio.playbackRate=playRate;}catch(e){}
 
     currentAudio.onended=function(){
       finishSpeech();
@@ -1436,7 +1598,7 @@ async function elevenSpeak(text,voiceName,rate,stability,similarity,onDone){
     runFallback();
   }
 }
-function fallbackSpeak(text,onDone,speakToken){
+function fallbackSpeak(text,onDone,speakToken,rate,pitch){
   try{speechSynthesis.cancel();}catch(e){}
   var done=false;
 
@@ -1448,7 +1610,7 @@ function fallbackSpeak(text,onDone,speakToken){
   }
 
   var u=new SpeechSynthesisUtterance(text);
-  u.lang='zh-TW';
+  u.lang='zh-TW';u.rate=Math.min(2,Math.max(0.5,rate||1));u.pitch=Math.min(2,Math.max(0,pitch||1));
   u.onend=finish;
   u.onerror=finish;
   // 瀏覽器內建語音有時不會觸發 onend（例如沒有中文語音或被擋），時間到就當作念完
@@ -1597,10 +1759,12 @@ function buildSetupPanels(){
       '<div class="frow"><div class="f"><label>角色名稱</label><input type="text" id="c-name-'+i+'"/></div>'+
       '<div class="f"><label>Emoji</label><input type="text" id="c-emoji-'+i+'" style="text-align:center;"/></div></div>'+
       '<div class="frow s"><div class="f"><label>職稱</label><input type="text" id="c-title-'+i+'"/></div></div>'+
-      '<div class="frow s"><div class="f"><label>人格設定（AI 會照這段說話與出價）</label><textarea id="c-persona-'+i+'" rows="12"></textarea></div></div>'+
+      '<div class="frow s"><div class="f"><label>人格設定（AI 會照這段說話）</label><textarea id="c-persona-'+i+'" rows="12"></textarea></div></div>'+
       '<div class="sec-title" style="margin-top:14px;">🔊 語音</div>'+
       '<div class="frow s"><div class="f"><label>聲音角色</label><select id="c-voice-'+i+'">'+opts+'</select></div></div>'+
-      '<div class="frow s"><div class="f"><label>語速</label><div class="srow"><span class="sl">慢</span><input type="range" min="0.7" max="1.2" step="0.05" id="c-rate-'+i+'" oninput="document.getElementById(\'rv-'+i+'\').textContent=parseFloat(this.value).toFixed(2)"/><span class="sl">快</span><span class="sv" id="rv-'+i+'"></span></div></div></div>'+
+      '<div class="frow s"><div class="f"><label>語速</label><div class="srow"><span class="sl">慢</span><input type="range" min="0.7" max="2" step="0.05" id="c-rate-'+i+'" oninput="document.getElementById(\'rv-'+i+'\').textContent=parseFloat(this.value).toFixed(2)"/><span class="sl">快</span><span class="sv" id="rv-'+i+'"></span></div></div></div>'+
+      '<div class="frow s"><div class="f"><label>音調（1＝原本音調）</label><div class="srow"><span class="sl">低</span><input type="range" min="0.8" max="1.5" step="0.05" id="c-pitch-'+i+'" oninput="document.getElementById(\'pv-'+i+'\').textContent=parseFloat(this.value).toFixed(2)"/><span class="sl">高</span><span class="sv" id="pv-'+i+'"></span></div></div></div>'+
+      '<div class="frow s"><div class="f"><label><input type="checkbox" id="c-beep-'+i+'"/> 開口前播放「嗶嗶」聲</label></div></div>'+
       '<div class="frow s"><div class="f"><label>穩定性（低＝情緒起伏大）</label><div class="srow"><span class="sl">多變</span><input type="range" min="0" max="1" step="0.05" id="c-stab-'+i+'" oninput="document.getElementById(\'sv-'+i+'\').textContent=parseFloat(this.value).toFixed(2)"/><span class="sl">穩定</span><span class="sv" id="sv-'+i+'"></span></div></div></div>'+
       '<div class="frow s"><div class="f"><label>相似度</label><div class="srow"><span class="sl">低</span><input type="range" min="0" max="1" step="0.05" id="c-sim-'+i+'" oninput="document.getElementById(\'smv-'+i+'\').textContent=parseFloat(this.value).toFixed(2)"/><span class="sl">高</span><span class="sv" id="smv-'+i+'"></span></div></div></div>'+
       '<button class="prev-btn" onclick="previewVoice('+i+')">▶ 試聽語音</button> '+
@@ -1621,6 +1785,8 @@ function fillSetupPanel(i,r){
   set('c-rate-'+i,v.rate||1);txt('rv-'+i,Number(v.rate||1).toFixed(2));
   set('c-stab-'+i,v.stability!=null?v.stability:0.5);txt('sv-'+i,Number(v.stability!=null?v.stability:0.5).toFixed(2));
   set('c-sim-'+i,v.similarity||0.75);txt('smv-'+i,Number(v.similarity||0.75).toFixed(2));
+  set('c-pitch-'+i,v.pitch||1);txt('pv-'+i,Number(v.pitch||1).toFixed(2));
+  var bp=document.getElementById('c-beep-'+i);if(bp)bp.checked=!!v.beep;
 }
 function fillSetupPanels(){
   for(var i=0;i<2;i++){
@@ -1642,7 +1808,7 @@ function saveChar(i){
     emoji:document.getElementById('c-emoji-'+i).value||DEFAULT_ROLES[i].emoji,
     title:document.getElementById('c-title-'+i).value||DEFAULT_ROLES[i].title,
     persona:document.getElementById('c-persona-'+i).value||DEFAULT_ROLES[i].persona,
-    voice:{name:document.getElementById('c-voice-'+i).value,rate:parseFloat(document.getElementById('c-rate-'+i).value),stability:parseFloat(document.getElementById('c-stab-'+i).value),similarity:parseFloat(document.getElementById('c-sim-'+i).value)},
+    voice:{name:document.getElementById('c-voice-'+i).value,rate:parseFloat(document.getElementById('c-rate-'+i).value),pitch:parseFloat(document.getElementById('c-pitch-'+i).value)||1,beep:!!document.getElementById('c-beep-'+i).checked,stability:parseFloat(document.getElementById('c-stab-'+i).value),similarity:parseFloat(document.getElementById('c-sim-'+i).value)},
     updatedAt:Date.now()
   };
   db.ref('chars/node'+i).set(data).then(function(){
@@ -1656,7 +1822,7 @@ function renderRoleList(){
   for(var i=0;i<2;i++){(function(idx){
     var c=getRole(idx);var card=document.createElement('div');
     card.className='rc';
-    card.innerHTML='<div class="rav '+RC[idx]+'">'+esc(c.emoji)+'</div><div class="rt"><div class="rn">'+(idx===0?'A ｜ ':'B ｜ ')+esc(c.name)+'</div><div class="rtr">'+esc(c.title||'')+'</div></div><div class="ra">→</div>';
+    card.innerHTML='<div class="rav '+RC[idx]+'">'+esc(c.emoji)+'</div><div class="rt"><div class="rn">'+(idx===0?'螢幕 1 ｜ ':'螢幕 2 ｜ ')+esc(c.name)+'</div><div class="rtr">'+esc(c.title||'')+'</div></div><div class="ra">→</div>';
     card.onclick=function(){enterRole(idx);};
     list.appendChild(card);
   })(i);}
@@ -1698,35 +1864,36 @@ function enterRole(idx){
 }
 
 // ════════════════════════════════════════════════════════
-//  主控流程（只在主控電腦上跑）
-//  phase: idle → ready（已放卡）→ intro（AI 開場白 → 30 秒自介）→ round1（第一輪，不插話）
-//         → open（插話／AI 互談／爆料／敲槌）→ deal（成交收尾）→ ended
-//  主控負責：計時、決定誰說話、呼叫 AI 生成兩位面試官的台詞、記錄出價。
+//  主控流程（只在主控電腦上跑，依第五組技術流程圖）
+//  phase: idle → ready（已放卡，等鏡頭偵測）→ video（公司介紹、職業介紹影片）
+//         → motive（應徵意願）→ icebreak（暖場問答）→ quiz（搶答 3 題）→ debate（辯論 1 題）
+//         → closing（面試官結語）→ ended（產生結果中）→ receipt（顯示收據）
+//  全程沒有插話：AI 說話時不收音，只有輪到體驗者回答時才收音，時間到直接切斷。
 //  每台電腦只負責把「輪到自己角色」的台詞念出來，念完回報 turnDone。
 // ════════════════════════════════════════════════════════
 var H=null;
-var OPEN_HINT='隨時可以補充或開出期待月薪';
+var STOP={stop:true},TIMEUP={timeup:true};
+var LIVE_PHASES=['video','motive','icebreak','quiz','debate','closing'];
+var SECTIONS=['應徵意願','暖場問答','搶答環節','辯論環節'];
 
-function hostAlive(runId,allowDeal){
-  if(!H||H.id!==runId)return false;
-  if(H.phase==='intro'||H.phase==='round1'||H.phase==='open')return true;
-  return !!(allowDeal&&(H.phase==='deal'||H.phase==='closing'));
+function hostTimeUp(){return !!(H&&H.deadline&&nowSrv()>=H.deadline);}
+// 每個步驟前檢查：這場已經結束（拿走卡片、重置）就停止；6 分鐘到了就跳去結語
+function chk(runId){
+  if(!H||H.id!==runId||LIVE_PHASES.indexOf(H.phase)<0)throw STOP;
+  if(!H.inClosing&&hostTimeUp())throw TIMEUP;
 }
-function hostTimeUp(){return H&&H.deadline&&nowSrv()>=H.deadline;}
+function alive(runId){return !!(H&&H.id===runId&&LIVE_PHASES.indexOf(H.phase)>=0);}
 
 function hostData(){
-  var c=H.card;
-  var data={
-    v:'pt1',id:H.id,phase:H.phase,hostDevice:localDeviceId,
-    card:c?{key:c.key,title:c.title,min:c.min,max:c.max}:null,
-    deadline:H.deadline||0,introEndsAt:H.introEndsAt||0,
-    offers:{n0:H.offers[0]||null,n1:H.offers[1]||null},
-    lastBidder:(H.lastBidder==null?-1:H.lastBidder),
-    status:H.status,thinker:(H.thinker==null?-1:H.thinker),
-    turn:H.turn||null,hint:H.hint||'',userText:H.userText||'',userAt:H.userAt||0,askUser:!!(H.turn&&H.turn.askUser),listenWin:H.listenWin||0,note:H.note||'',
-    deal:H.deal||null,endReason:H.endReason||'',receipt:H.receipt||null,updatedAt:nowSrv()
+  return {
+    v:'nh1',id:H.id,phase:H.phase,hostDevice:localDeviceId,
+    card:H.card?{key:H.card.key,title:H.card.title}:null,
+    deadline:H.deadline||0,status:H.status,thinker:(H.thinker==null?-1:H.thinker),
+    turn:H.turn||null,hint:H.hint||'',section:H.section||'',
+    userText:H.userText||'',userAt:H.userAt||0,liveText:H.liveText||'',
+    answer:H.answer||null,video:H.video||null,qcard:H.qcard||null,race:H.race||null,
+    endReason:H.endReason||'',receipt:H.receipt||null,updatedAt:nowSrv()
   };
-  return data;
 }
 function hostPublish(){
   if(!db||!H)return Promise.resolve();
@@ -1735,7 +1902,7 @@ function hostPublish(){
 function publishIdle(reason){
   H=null;
   if(!db)return;
-  db.ref(SESSION_PATH).set({v:'pt1',id:randId('idle'),phase:'idle',status:'idle',hostDevice:localDeviceId,endReason:reason||'',updatedAt:nowSrv()})
+  db.ref(SESSION_PATH).set({v:'nh1',id:randId('idle'),phase:'idle',status:'idle',hostDevice:localDeviceId,endReason:reason||'',updatedAt:nowSrv()})
     .catch(function(e){console.warn('[host] publishIdle failed',e.message);});
 }
 function hostReset(reason){
@@ -1745,16 +1912,16 @@ function hostReset(reason){
 
 function hostPlaceCard(card){
   if(!card)return;
-  if(H&&(H.phase==='deal'||H.phase==='closing'||H.phase==='ended'||H.phase==='receipt')){showNotif('收據顯示中，結束後才能放下一張卡');return;}
+  if(H&&(H.phase==='closing'||H.phase==='ended'||H.phase==='receipt')){showNotif('面試結果顯示中，結束後才能放下一張卡');return;}
   if(H&&H.card&&H.card.key===card.key)return; // 同一張卡重複感應
+  if(H&&H.phase!=='ready'){hostReset('card_changed');}
   stopRecognition();
   H={
-    id:randId('s'),phase:'ready',card:card,startedAt:0,deadline:0,introEndsAt:0,
-    offers:{},bidCount:[0,0],lastBidder:null,lastSpeaker:null,exposeDone:false,
-    transcript:[],recentAi:[],turn:null,status:'idle',thinker:-1,
-    hint:'請面對鏡頭，面試即將開始',userText:'',note:'',deal:null,endReason:'',
-    pendingWarn:null,prefetch:null,introEndEarly:false,lastAiDoneAt:0,
-    aiStreak:0,bidSinceUser:[false,false],listenWin:0,silentCount:0,exposeCount:0,lastExposeAt:0,noIntro:false
+    id:randId('s'),phase:'ready',card:card,startedAt:0,deadline:0,
+    transcript:[],turn:null,status:'idle',thinker:-1,section:'',
+    hint:'請面對鏡頭，面試即將開始',userText:'',liveText:'',endReason:'',
+    answer:null,answerOpen:false,answerSkip:false,video:null,videoSkip:false,qcard:null,race:null,
+    pre:{},inClosing:false,lastAiDoneAt:0,btnLockUntil:0
   };
   // 新的一場：整份覆寫，清掉上一場的 turnDone 等欄位
   db.ref(SESSION_PATH).set(hostData()).catch(function(e){console.warn('[host] place card failed',e.message);});
@@ -1762,675 +1929,357 @@ function hostPlaceCard(card){
 }
 function hostRemoveCard(){
   if(!H)return;
-  // 已經成交或時間到：結果已定，拿起卡片不影響收據（收據 1 分鐘後自動重新開始）
-  if(H.phase==='deal'||H.phase==='closing'||H.phase==='ended'||H.phase==='receipt')return;
+  // 面試已經結束（結語、產生結果、顯示收據）：拿起卡片不影響結果
+  if(H.phase==='closing'||H.phase==='ended'||H.phase==='receipt')return;
   hostReset('card_removed');
 }
 
-function startIntro(){
+// 鏡頭偵測到體驗者 → 開始（6 分鐘從這裡開始算）
+function startInterview(){
   if(!H||H.phase!=='ready')return;
   var t=nowSrv();
-  H.phase='intro';H.startedAt=t;H.deadline=t+TOTAL_MS;H.introEndsAt=0;
-  H.thinker=-1;
-  H.hint='請聆聽'+getRole(OPENING_SPEAKER).name+'的開場';
-  SR.introText='';SR.pending='';SR.interim='';
-  runIntro(H.id);
+  H.startedAt=t;H.deadline=t+TOTAL_MS;
+  startRecognition(); // 麥克風開著，但只有輪到體驗者回答時收到的話才算
+  runInterview(H.id);
 }
 
-async function runIntro(runId){
-  // 1. 先由一位 AI 開口，請體驗者開始自我介紹（這段不收音，避免收到 AI 自己的聲音）
-  await speakTurn(runId,OPENING_SPEAKER,{spokenText:openingLine(H.card),bid:false,salary:0,reverse:'none',askUser:false},'opening');
-  if(!hostAlive(runId)||H.phase!=='intro')return;
-  // 2. 說完才開始 30 秒自我介紹計時與收音
-  var t=nowSrv();
-  H.introEndsAt=t+INTRO_MS; // 3 分鐘總時間從開場白開始就在算
-  H.status='listening';H.thinker=-1;
-  H.hint='請說明你為什麼想應徵「'+H.card.title+'」';
-  SR.introText='';SR.pending='';SR.interim='';
-  startRecognition();
+async function runInterview(runId){
+  var reason='done';
+  try{
+    await stageVideos(runId);
+    await stageMotive(runId);
+    await stageIcebreak(runId);
+    await stageQuiz(runId);
+    await stageDebate(runId);
+  }catch(e){
+    if(e===STOP)return;
+    if(e===TIMEUP)reason='timeout';
+    else{console.error('[host] 流程錯誤',e);reason='error';}
+  }
+  if(!H||H.id!==runId||LIVE_PHASES.indexOf(H.phase)<0)return;
+  try{await stageClosing(runId,reason);}catch(e){if(e!==STOP)console.error('[host] 結語錯誤',e);}
+}
+
+// ── 基本動作：說一句、等體驗者回答、AI 想台詞 ──
+async function say(runId,who,text,kind){
+  chk(runId);
+  text=String(text||'').trim()||'……';
+  var turn={id:randId('t'),at:nowSrv(),speaker:who,text:text,kind:kind||''};
+  H.turn=turn;H.status='speaking';H.thinker=-1;
+  H.transcript.push({who:who,text:text,kind:kind||''});
   await hostPublish();
-  while(hostAlive(runId)&&H.phase==='intro'&&nowSrv()<H.introEndsAt&&!H.introEndEarly)await sleep(150);
-  if(!hostAlive(runId))return;
-  // 時間到了但體驗者還在講，最多再等 3 秒讓他講完這句
-  var extra=Date.now()+3000;
-  while(hostAlive(runId)&&!H.introEndEarly&&Date.now()<extra&&SR.interim&&Date.now()-SR.lastActivity<USER_SILENCE_MS)await sleep(150);
-  if(!hostAlive(runId))return;
-  var text=(SR.introText+(SR.interim?'，'+SR.interim:'')).trim();
-  SR.introText='';SR.interim='';SR.pending='';
-  H.transcript.push({who:'user',text:text||'（體驗者在自我介紹時間內沒有說話）',kind:'intro'});
-  H.userText=text;H.userAt=nowSrv();
-  H.aiStreak=0;H.bidSinceUser=[false,false];H.noIntro=!text;
-  hostRound1(runId);
+  await waitTurnDone(runId,turn);
+  if(H&&H.id===runId&&H.turn===turn)H.status='idle';
+  chk(runId);
 }
-
-async function hostRound1(runId){
-  H.phase='round1';
-  H.hint='第一輪：請先聆聽兩位的評估';
-  await hostPublish();
-  await respondBoth(runId,{kind:'round1'});
-  if(!hostAlive(runId))return;
-  H.phase='open';H.hint=OPEN_HINT;
-  SR.pending=''; // 第一輪不插話：這段期間說的話不算
-  await hostPublish();
-  hostLoop(runId);
-}
-
-async function hostLoop(runId){
-  while(hostAlive(runId)){
-    if(hostTimeUp()){await hostEnd(runId,'timeout');return;}
-    var userText=await waitForUser(runId);
-    if(!hostAlive(runId))return;
-    if(hostTimeUp()){await hostEnd(runId,'timeout');return;}
-
-    // 還沒出價就敲槌：由該 AI 回一句警語
-    if(H.pendingWarn!=null){
-      var w=H.pendingWarn;H.pendingWarn=null;H.prefetch=null;
-      H.status='thinking';H.thinker=w;hostPublish();
-      var rw=await genSafe(w,{kind:'warn'});
-      await speakTurn(runId,w,rw,'warn');
-      continue;
-    }
-
-    // 體驗者說話了（回答、補充、開期待月薪、表態相信誰）
-    if(userText){
-      H.prefetch=null;
-      H.transcript.push({who:'user',text:userText,kind:'user'});
-      H.userText=userText;H.userAt=nowSrv();
-      H.aiStreak=0;H.silentCount=0;H.bidSinceUser=[false,false];H.openUserTurns=(H.openUserTurns||0)+1;
-      await respondUser(runId,userText);
-      continue;
-    }
-
-    // ── 以下是體驗者沒有說話的情況：價錢一律不動 ──
-
-    // 隨機爆料（兩位都開過價後才可能發生，一場最多兩次）
-    if(exposeEligible()&&Math.random()<EXPOSE_CHANCE){
-      H.prefetch=null;H.exposeCount++;H.lastExposeAt=Date.now();
-      // 第一次隨機由誰爆料；第二次換被爆料的那一方反咬回去
-      var att=(H.lastExposer==null)?(Math.random()<0.5?0:1):1-H.lastExposer;
-      H.lastExposer=att;
-      H.status='thinking';H.thinker=att;hostPublish();
-      var r1=await genSafe(att,{kind:'expose'});
-      var p2=null;
-      var ok=await speakTurn(runId,att,r1,'expose',{nextThinker:1-att,onStart:function(){p2=genSafe(1-att,{kind:'expose_reply'});}});
-      if(!ok||!hostAlive(runId))return;
-      await speakTurn(runId,1-att,await p2,'expose_reply');
-      continue;
-    }
-
-    // 剛剛有人問了體驗者問題，他沒回答
-    if(H.turn&&H.turn.askUser){
-      H.prefetch=null;
-      H.silentCount++;
-      if(H.silentCount<=PRODS_BEFORE_BANTER){
-        var who=Math.random()<0.5?0:1;
-        H.status='thinking';H.thinker=who;hostPublish();
-        await speakTurn(runId,who,await genSafe(who,{kind:'silence'}),'silence');
-      }else{
-        // 問了幾次都沒回答 → 兩位先互相聊兩句，再把話交回體驗者
-        H.silentCount=0;
-        var b1=Math.random()<0.5?0:1;
-        H.status='thinking';H.thinker=b1;hostPublish();
-        var rb=await genSafe(b1,{kind:'banter'});
-        var pb=null;
-        var okb=await speakTurn(runId,b1,rb,'banter',{nextThinker:1-b1,onStart:function(){pb=genSafe(1-b1,{kind:'banter_end'});}});
-        if(!okb||!hostAlive(runId))return;
-        await speakTurn(runId,1-b1,await pb,'banter_end');
-      }
-      continue;
-    }
-
-    // 剛剛那句沒有問體驗者 → 另一位接話；AI 之間最多連講兩句，第二句要把話交給體驗者
-    var next=(H.lastSpeaker==null)?0:1-H.lastSpeaker;
-    var kind=(H.aiStreak>=1)?'handoff':'ai_talk';
-    var r;
-    if(H.prefetch&&H.prefetch.afterTurn===(H.turn&&H.turn.id)&&H.prefetch.speaker===next&&H.prefetch.kind===kind){
-      H.status='thinking';H.thinker=next;hostPublish();
-      r=await H.prefetch.promise;
-    }else{
-      H.status='thinking';H.thinker=next;hostPublish();
-      r=await genSafe(next,{kind:kind});
-    }
-    H.prefetch=null;
-    await speakTurn(runId,next,r,kind);
-  }
-}
-function exposeEligible(){
-  return H.openUserTurns>0&&H.offers[0]&&H.offers[1]&&H.exposeCount<EXPOSE_MAX&&(!H.lastExposeAt||Date.now()-H.lastExposeAt>EXPOSE_GAP_MS)&&
-    H.turn&&H.turn.kind!=='expose_reply';
-}
-
-// 等體驗者說話：有人問他問題就等久一點；他一開口就等他講完。
-// AI 說話期間收到的話（已過濾回音）也會在這裡被接手。
-async function waitForUser(runId){
-  var asked=!!(H.turn&&H.turn.askUser);
-  var win=asked?ASK_WINDOW_MS:LISTEN_WINDOW_MS;
-  H.status='listening';H.thinker=-1;H.hint=asked?'輪到你回答':OPEN_HINT;H.listenWin=win;
-  hostPublish();
-  var start=Date.now();
-  while(hostAlive(runId)){
-    if(H.pendingWarn!=null)return '';
-    var now=Date.now();
-    var talking=!!SR.interim&&(now-SR.lastActivity<USER_SILENCE_MS);
-    // 收音正在重新連線時，體驗者可能還在講：多等一下，不要把一句話切成兩段
-    var reconnecting=SR.on&&!SR.running&&now-SR.lastActivity<3500;
-    if(SR.pending&&!talking&&!reconnecting&&now-SR.lastActivity>=USER_SILENCE_MS){var t=SR.pending;SR.pending='';return t;}
-    if(SR.pending&&now-start>USER_MAX_TALK_MS){var t2=SR.pending+(SR.interim?'，'+SR.interim:'');SR.pending='';SR.interim='';return t2;}
-    if(!SR.pending&&!talking&&now-start>=win)return '';
-    if(hostTimeUp()&&!talking)return SR.pending?(function(){var t3=SR.pending;SR.pending='';return t3;})():'';
-    await sleep(120);
-  }
-  return '';
-}
-
-// 第一輪：兩位都要發言；要出價的先講（都出價或都不出就隨機）；
-// 第一位講話的同時，依第一位的內容重新生成第二位的台詞（保留他原本的出價決定）。
-async function respondBoth(runId,ctx){
-  H.status='thinking';H.thinker=2;hostPublish();
-  var res=await Promise.all([genSafe(0,ctx),genSafe(1,ctx)]);
-  if(!hostAlive(runId))return;
-  var order;
-  if(res[0].bid&&!res[1].bid)order=[0,1];
-  else if(res[1].bid&&!res[0].bid)order=[1,0];
-  else order=Math.random()<0.5?[0,1]:[1,0];
-  var first=order[0],second=order[1];
-  var secondP=null;
-  var ok=await speakTurn(runId,first,res[first],ctx.kind,{nextThinker:second,onStart:function(){
-    secondP=genSafe(second,Object.assign({},ctx,{follow:true,plannedBid:res[second].bid}));
-  }});
-  if(!ok||!hostAlive(runId))return;
-  var r2=secondP?await secondP:res[second];
-  if(!r2||r2.failed)r2=res[second];
-  await speakTurn(runId,second,r2,ctx.kind);
-}
-
-// 體驗者說話之後：兩位各自決定「多想接話」，比較想說的先講（同分時出價的先講）；
-// 另一位聽完第一位後再決定要不要接話——有話才說，像真人對話一樣不一定每個人都回應。
-// 體驗者話裡的期待月薪（反向出價），例如「我希望月薪四萬五」「我要5萬」
-function userAskedSalary(text){
-  var t=String(text||'');
-  if(!/(希望|想要|期待|要求|我要|開價|至少|月薪|薪水|值)/.test(t))return 0;
-  var list=findSpokenAmountsAll(t);
-  for(var k=list.length-1;k>=0;k--)if(list[k].v>=10000&&list[k].v<=500000)return list[k].v;
-  return 0;
-}
-function findSpokenAmountsAll(t){
-  var out=[],i=0;
-  while(i<t.length){out=out.concat(findSpokenAmounts(t.slice(i,i+60)).map(function(x){return {v:x.v,pos:x.pos+i};}));i+=50;}
-  return out;
-}
-async function respondUser(runId,userText){
-  var ctx={kind:'user',userText:userText,userAsk:userAskedSalary(userText)};
-  H.status='thinking';H.thinker=2;hostPublish();
-  var res=await Promise.all([genSafe(0,ctx),genSafe(1,ctx)]);
-  if(!hostAlive(runId))return;
-  function score(r){return (r.wantToSpeak||0)+(r.bid?1.5:0)+Math.random();}
-  var first=score(res[0])>=score(res[1])?0:1,second=1-first;
-  var secondWants=(res[second].wantToSpeak||0)>=WANT_TO_SPEAK_MIN||res[second].bid||res[second].reverse!=='none';
-  var secondP=null;
-  var ok=await speakTurn(runId,first,res[first],'user',{userAsk:ctx.userAsk,nextThinker:secondWants?second:-1,onStart:function(){
-    if(secondWants)secondP=genSafe(second,Object.assign({},ctx,{follow:true,plannedBid:res[second].bid}));
-  }});
-  if(!ok||!hostAlive(runId)||!secondP)return;
-  var r2=await secondP;
-  if(!r2||r2.failed)return;
-  // 第一位已經在問體驗者問題時，第二位要很想說才插話，否則把話留給體驗者
-  var need=(H.turn&&H.turn.askUser)?7:WANT_TO_SPEAK_MIN;
-  if((r2.wantToSpeak||0)<need&&!r2.bid&&r2.reverse==='none')return;
-  await speakTurn(runId,second,r2,'user',{userAsk:ctx.userAsk});
-}
-
-function clampSalary(n){
-  var c=H.card;n=Math.round(Number(n||0)/500)*500;
-  return Math.max(c.min,Math.min(salaryCap(c),n));
-}
-// 從台詞開頭解析念出來的月薪，例如「我出月薪4萬2千元」「五萬元」「45000元」。
-// AI 偶爾會讓 salary 欄位和台詞不一致；觀眾聽到的是台詞，所以以台詞為準。
-var CN_DIGIT={'零':0,'〇':0,'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
-function cnNum(t){
-  if(!t)return 0;
-  if(/^[0-9０-９]+$/.test(t))return parseInt(t.replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248);}),10);
-  var n=0,cur=0;
-  for(var i=0;i<t.length;i++){
-    var c=t[i];
-    if(c in CN_DIGIT)cur=CN_DIGIT[c];
-    else if(c==='十'){n+=(cur||1)*10;cur=0;}
-    else return NaN;
-  }
-  return n+cur;
-}
-// 找出台詞前段所有金額（含位置）
-function findSpokenAmounts(text){
-  var head=String(text||'').slice(0,60),out=[];
-  var D='[0-9０-９零〇一二兩三四五六七八九十]';
-  var re=new RegExp('('+D+'+)萬(?:('+D+')千)?(?:('+D+')百)?','g'),m;
-  while((m=re.exec(head))){
-    var v=cnNum(m[1])*10000+(m[2]?cnNum(m[2])*1000:0)+(m[3]?cnNum(m[3])*100:0);
-    var endPos=m.index+m[0].length;
-    if(!m[2]){var sh=head.slice(endPos).match(new RegExp('^('+D+')(?![0-9０-９千百十萬])'));if(sh){v+=cnNum(sh[1])*1000;endPos+=sh[0].length;}}
-    if(v>0&&!isNaN(v))out.push({v:v,pos:m.index});
-  }
-  var re2=/([0-9０-９]{2},?[0-9０-９]{3})\s*元/g;
-  while((m=re2.exec(head))){var v2=cnNum(m[1].replace(',',''));if(v2>0)out.push({v:v2,pos:m.index});}
-  return out.sort(function(x,y){return x.pos-y.pos;});
-}
-// 決定這句台詞「自己開的價」：AI 回報的金額有出現在台詞裡就用它；
-// 否則取最後一組「（我）出／加到／給／開／跟 + 金額」，前面是「你／他」的不算（那是在講別人的價）；
-// 台詞一開頭就是金額（例如「五萬七千元！」）也算自己的價。找不到就回傳 0（沿用 AI 回報的值）。
-function pickSpokenOffer(text,reported,otherAmt){
-  var list=findSpokenAmounts(text);if(!list.length)return 0;
-  for(var i=0;i<list.length;i++)if(list[i].v===reported)return reported;
-  var head=String(text||'').slice(0,60);
-  var vm=/(出|加到|加碼到|提高到|給|開|跟)/g,m,best=0;
-  while((m=vm.exec(head))){
-    var before=head.slice(Math.max(0,m.index-3),m.index);
-    if(/你|他|對方|妳/.test(before))continue;
-    for(var k=0;k<list.length;k++){if(list[k].pos>=m.index&&list[k].pos-m.index<=6){best=list[k].v;break;}}
-  }
-  if(!best){
-    for(var q=list.length-1;q>=0;q--){
-      var pre=head.slice(Math.max(0,list[q].pos-3),list[q].pos);
-      var post=head.slice(list[q].pos,list[q].pos+10);
-      if((/我/.test(pre)&&!/你|他/.test(pre))||/^[^，。！？]*?(跟上|跟進|跟了|我跟)/.test(post)){best=list[q].v;break;}
-    }
-  }
-  if(!best&&list[0].pos<=2)best=list[0].v;
-  // 只提到一個金額、而且不是對手目前的價 → 就是自己的價
-  if(!best&&list.length===1&&list[0].v!==otherAmt)best=list[0].v;
-  return best;
-}
-// 把台詞裡最後一個金額（例如「20萬元」「5萬2」）換成指定金額；找不到就加在句首
-function replaceSpokenAmount(text,amt){
-  var list=findSpokenAmounts(text);
-  if(!list.length)return fmtSpoken(amt)+'。'+text;
-  var sp=list[list.length-1];
-  var rest=text.slice(sp.pos);
-  var m=rest.match(/^[0-9０-９零〇一二兩三四五六七八九十萬千百,，]*?(元|萬|千|[0-9０-９])(元)?/);
-  var len=m?m[0].length:1;
-  // 往後吃掉金額本體（數字、萬、千、百）和「元」
-  var mm=rest.match(/^[0-9０-９零〇一二兩三四五六七八九十萬千百,]+元?/);
-  if(mm)len=mm[0].length;
-  return text.slice(0,sp.pos)+fmtSpoken(amt)+text.slice(sp.pos+len);
-}
-function parseSpokenAmount(text){var l=findSpokenAmounts(text);return l.length?l[0].v:0;}
-function hasSpokenAmount(text){return /[0-9０-９]|萬|千/.test(String(text||'').slice(0,30));}
-
-// 讓一位 AI 說一句話：記錄出價 → 發布到 Firebase → 等那台電腦念完
-async function speakTurn(runId,i,res,kind,opts){
-  opts=opts||{};
-  if(!hostAlive(runId,opts.allowDeal))return false;
-  var text=String(res&&res.spokenText||'').trim()||'……';
-  var offer=0,lower=false;
-  // 只有體驗者說過話之後才能出價：第一輪（自介有說話時）和回應體驗者時；每人每次最多一次
-  var canBid=((kind==='round1'&&!H.noIntro)||kind==='user')&&!H.bidSinceUser[i];
-  if(!canBid&&res){res.bid=false;}
-  // 不能出價時，台詞裡如果有「我加到／我出……」這種自己開新價的句子，整句拿掉，避免念出來的價錢和出價卡對不上
-  if(!canBid&&['deal_win','deal_lose'].indexOf(kind)<0){
-    var myAmt=H.offers[i]?H.offers[i].amount:0;
-    var parts=text.match(/[^。！？!?]+[。！？!?]?/g)||[text];
-    var keepParts=parts.filter(function(x){
-      var a=pickSpokenOffer(x,0,H.offers[1-i]?H.offers[1-i].amount:0);
-      var selfBid=a&&a!==myAmt&&/我[^，。！？]{0,4}?(出|給|開|加|提高|跟)/.test(x);
-      return !selfBid;
-    });
-    if(keepParts.length!==parts.length){
-      console.warn('[host] 拿掉不允許的出價句：',text);
-      text=keepParts.join('').trim()||((FALLBACK_LINES[i]||FALLBACK_LINES[0])[kind]||(FALLBACK_LINES[i]||FALLBACK_LINES[0]).default);
-    }
-  }
-  var spokenAmt=canBid?pickSpokenOffer(text,res&&res.salary,H.offers[1-i]?H.offers[1-i].amount:0):0;
-  if(canBid&&spokenAmt&&/^[^，。！？]{0,6}?我[^，。！？]{0,4}?(出|給|開|加|提高)/.test(text)){res.bid=true;res.salary=spokenAmt;}
-  else if(canBid&&res.bid&&spokenAmt&&spokenAmt!==res.salary){res.salary=spokenAmt;}
-  var amt=0;
-  if(canBid&&res.bid&&res.salary>0){
-    amt=clampSalary(res.salary);
-    // 加價幅度上限：不會因為體驗者開高價就一口氣翻好幾倍
-    var top=Math.max((H.offers[i]&&H.offers[i].amount)||0,(H.offers[1-i]&&H.offers[1-i].amount)||0);
-    var ceil=top?top*MAX_RAISE_RATIO:H.card.min+(H.card.max-H.card.min)*FIRST_BID_POS;
-    amt=Math.min(amt,Math.round(ceil/500)*500);
-    // 價格只會往上：新出價一定高於目前雙方最高出價
-    if(top&&amt<top+MIN_RAISE)amt=Math.min(top+MIN_RAISE,salaryCap(H.card));
-    if(top&&amt<=top){
-      // 已經到上限、沒辦法再加：這句不算出價，拿掉台詞裡開價的句子
-      console.warn('[host] 已達上限，無法再加價：',text);
-      res.bid=false;amt=0;if(res.reverse&&res.reverse!=='none')res.reverse='reject';
-      var ps=text.match(/[^。！？!?]+[。！？!?]?/g)||[text];
-      var kp=ps.filter(function(x){return !findSpokenAmounts(x).length;});
-      text=kp.join('').trim()||'這已經是我能給的最高價了，你自己想清楚。';
-    }
-  }
-  if(canBid&&res.bid&&res.salary>0&&amt){
-    if(amt!==Math.round(Number(res.salary)/500)*500){
-      // 超出範圍被調整：念出來的金額也要一致
-      text=replaceSpokenAmount(text,amt);
-      if(res.reverse==='accept')res.reverse='counter';
-    }
-    var prev=H.offers[i];
-    if(!prev||prev.amount!==amt){
-      var other=H.offers[1-i];
-      lower=!!(other&&amt<other.amount);
-      H.offers[i]={amount:amt,count:(prev?prev.count:0)+1,at:nowSrv()};
-      H.bidCount[i]=(H.bidCount[i]||0)+1;
-      H.bidSinceUser[i]=true;
-      H.lastBidder=i;offer=amt;
-      if(!hasSpokenAmount(text))text=fmtSpoken(amt)+'。'+text; // 規則：有出價一定先講價錢
-    }
-  }
-  // 規則：出價的這句只講金額、原因和期待，不追問問題（問題留給下一句或另一位）
-  if(offer&&/[？?]/.test(text)){
-    // 保險：AI 重寫後仍有問句時，刪掉問句，但保留含金額的那一小段
-    var sents=text.match(/[^。！？!?]+[。！？!?]?/g)||[text];
-    var out=[];
-    sents.forEach(function(x){
-      if(!/[？?]\s*$/.test(x)){out.push(x);return;}
-      var cl=x.split('，'),keep=[];
-      for(var q=0;q<cl.length;q++){keep.push(cl[q]);if(findSpokenAmounts(cl[q]).length)break;}
-      if(findSpokenAmounts(keep.join('，')).length)out.push(keep.join('，').replace(/[？?]\s*$/,'')+'。');
-    });
-    text=out.join('').trim();
-    if(!hasSpokenAmount(text))text=fmtSpoken(offer)+'。'+text;
-  }
-  if(offer){
-    // 同一句裡金額只說一次：後面重複提到同一個金額的句子拿掉
-    var ss=text.match(/[^。！？!?]+[。！？!?]?/g)||[text],seen=false,res2=[];
-    ss.forEach(function(x){
-      var has=findSpokenAmounts(x).some(function(a){return a.v===offer;});
-      if(has&&seen)return;
-      if(has)seen=true;
-      res2.push(x);
-    });
-    text=res2.join('').trim()||text;
-  }
-  var mustAsk=['silence','banter_end','handoff','expose_reply'].indexOf(kind)>=0;
-  var askUser=!offer&&(mustAsk||!!(res&&res.askUser)||/[？?][」"]?\s*$/.test(text));
-  if(kind==='opening'||kind==='banter'||kind==='expose'||kind==='warn'||kind==='deal_win'||kind==='deal_lose'||kind==='timeout_close')askUser=false;
-  var rev=(kind==='user'&&res&&res.reverse)||'none'; // 只有回應體驗者的那句才算接受／還價／拒絕
-  // 體驗者開了期待月薪：台詞一定要明確回應那個金額（AI 沒提到就由程式補上）
-  if(kind==='user'&&opts.userAsk){
-    var ask=opts.userAsk;
-    var mentionsAsk=findSpokenAmountsAll(text).some(function(a){return a.v===ask;});
-    if(offer){
-      rev=(offer>=ask)?'accept':'counter';
-      if(!mentionsAsk){
-        // 把原句裡提到金額的片段和（還價時）「接受」字眼拿掉，剩下的當作理由
-        var clauses=text.match(/[^，。！？!?,]+[，。！？!?,]?/g)||[text];
-        var rest=clauses.filter(function(c){
-          if(findSpokenAmounts(c).length)return false;
-          if(offer<ask&&/接受/.test(c))return false;
-          if(c.replace(/[，。！？!?,\s]/g,'').length<=2)return false; // 「好，」「嗯，」這類語助詞
-          return true;
-        }).join('').replace(/^[，。\s]+/,'').trim();
-        text='你開'+fmtSpoken(ask)+'，'+(offer>=ask?(offer===ask?'我接受':'我給你'+fmtSpoken(offer)):'我給'+fmtSpoken(offer))+(rest?'，'+rest:'。');
-      }
-    }else if(!mentionsAsk){
-      if(rev==='none')rev='reject';
-      text='你開'+fmtSpoken(ask)+'，我還不能給你這個數字。'+text;
-    }
-  }
-  var turn={id:randId('t'),at:nowSrv(),speaker:i,text:text,offer:offer,lower:lower,kind:kind,reverse:rev,askUser:askUser};
-  H.turn=turn;H.lastSpeaker=i;H.status='speaking';
-  H.aiStreak=askUser?0:(H.aiStreak||0)+1;
-  H.thinker=(opts.nextThinker==null?-1:opts.nextThinker);
-  H.transcript.push({who:i,text:text,offer:offer,kind:kind});
-  H.recentAi.push(text);if(H.recentAi.length>3)H.recentAi.shift();
-  H.note=turnNote(turn);
-  if(opts.onStart)opts.onStart();
-  // 這句沒有問體驗者時，先在背景生成另一位的接話，減少停頓（體驗者若插話就丟掉）
-  if(H.phase==='open'&&!askUser&&['ai_talk','user','warn'].indexOf(kind)>=0){
-    var pk=(H.aiStreak>=1)?'handoff':'ai_talk';
-    H.prefetch={afterTurn:turn.id,speaker:1-i,kind:pk,promise:genSafe(1-i,{kind:pk})};
-  }
-  await hostPublish();
-  await waitTurnDone(runId,turn,opts.allowDeal);
-  return hostAlive(runId,opts.allowDeal);
-}
-function turnNote(t){
-  var name=getRole(t.speaker).name;
-  if(t.reverse==='accept')return name+' 接受了你的期待月薪';
-  if(t.reverse==='counter')return name+' 對你的期待月薪提出還價';
-  if(t.reverse==='reject')return name+' 拒絕了你的期待月薪';
-  if(t.kind==='expose')return name+' 爆料對手企業';
-  if(t.kind==='expose_reply')return name+' 反擊爆料';
-  if(t.kind==='silence')return name+' 在等你回答';
-  if(t.kind==='warn')return name+' 尚未出價，敲槌無效';
-  if(t.offer&&t.lower)return name+' 出價低於對手，並說明原因';
-  if(t.offer)return name+' 出價';
-  return '';
-}
-async function waitTurnDone(runId,turn,allowDeal){
+async function waitTurnDone(runId,turn){
   var limit=Date.now()+14000+turn.text.length*350;
   while(Date.now()<limit){
-    if(!hostAlive(runId,allowDeal))return;
-    if(lastSession&&lastSession.turnDone===turn.id){if(H)H.lastAiDoneAt=Date.now();return;}
+    if(!H||H.id!==runId)return;
+    if(lastSession&&lastSession.turnDone===turn.id){H.lastAiDoneAt=Date.now();return;}
     await sleep(120);
   }
   if(H)H.lastAiDoneAt=Date.now();
   console.warn('[host] 等待念完逾時，直接進行下一步',turn.id);
 }
+function think(who){
+  if(!H)return;
+  H.status='thinking';H.thinker=who;hostPublish();
+}
+// 輪到體驗者回答：開始倒數、收音；時間到或按按鈕就結束（直接切斷）
+async function listen(runId,ms,label,kind){
+  chk(runId);
+  SR.pending='';SR.interim='';
+  var t=nowSrv();
+  H.answer={id:randId('a'),endsAt:t+ms,ms:ms,label:label};
+  H.status='listening';H.thinker=-1;H.liveText='';
+  H.hint=label;
+  H.answerOpen=true;H.answerSkip=false;
+  await hostPublish();
+  var lastLive='',lastPub=0;
+  while(true){
+    if(!H||H.id!==runId||LIVE_PHASES.indexOf(H.phase)<0)throw STOP;
+    if(nowSrv()>=H.answer.endsAt||H.answerSkip)break;
+    if(!H.inClosing&&hostTimeUp())break;
+    var live=joinSpeech(SR.pending,SR.interim);
+    if(live!==lastLive&&Date.now()-lastPub>400){lastLive=live;lastPub=Date.now();H.liveText=live;hostPublish();}
+    await sleep(100);
+  }
+  H.answerOpen=false;
+  var text=joinSpeech(SR.pending,SR.interim).trim();
+  SR.pending='';SR.interim='';
+  srLog('回答',text||'（沒有說話）');
+  H.answer=null;H.liveText='';H.status='idle';H.hint='';
+  H.transcript.push({who:'user',text:text||'（體驗者沒有說話）',kind:kind});
+  if(text){H.userText=text;H.userAt=nowSrv();}
+  await hostPublish();
+  chk(runId);
+  return text;
+}
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+function pickN(arr,n){var a=arr.slice(),out=[];while(a.length&&out.length<n)out.push(a.splice(Math.floor(Math.random()*a.length),1)[0]);return out;}
+function q2(t){return '「'+String(t||'').replace(/[「」]/g,'')+'」';}
 
-function hostHammer(i){
-  if(!H){showNotif('請先放上職業卡');return;}
-  if(H.phase==='ready'||H.phase==='intro'||H.phase==='round1'){showNotif('第一輪結束後才能敲槌');return;}
-  if(H.phase!=='open')return;
-  if(!H.offers[i]){
-    showNotif(getRole(i).name+' 還沒出價，敲槌無效');
-    if(H.pendingWarn==null)H.pendingWarn=i;
-    H.note=getRole(i).name+' 尚未出價，敲槌無效';
-    hostPublish();
-    return;
+// ── 第一段、第二段影片（面試官螢幕播放；A-07 螢幕蓋半透明黑幕）──
+async function playVideo(runId,v){
+  chk(runId);
+  var t=nowSrv();
+  v.id=randId('v');v.startAt=t;v.endsAt=t+v.ms;
+  H.video=v;H.videoSkip=false;H.status='video';H.thinker=-1;H.turn=null;
+  H.hint='影片播放中（按兩下按鈕可跳過）';
+  await hostPublish();
+  while(true){
+    chk(runId);
+    if(H.videoSkip)break;
+    var ls=lastSession||{};
+    if(ls.videoDone===v.id)break;                       // 真的影片播完
+    var playing=ls.videoPlaying===v.id;                 // 有影片檔：播到結束為止
+    if(!playing&&nowSrv()>=v.endsAt)break;              // 沒有影片檔：暫代畫面播完
+    if(nowSrv()>v.startAt+180000)break;
+    await sleep(150);
   }
-  hostDeal(i);
+  H.video=null;H.status='idle';H.hint='';
+  await hostPublish();
 }
-async function hostDeal(i){
-  var runId=H.id;
-  H.phase='deal';H.prefetch=null;H.pendingWarn=null;
-  H.deal={with:i,amount:H.offers[i].amount,name:getRole(i).name};
-  H.status='thinking';H.thinker=i;H.hint='成交！';H.note='';
-  SR.pending='';
-  startReceipt(); // 收尾台詞講的同時，在背景替收據評分
-  await hostPublish(); // 狀態一改，所有電腦會立刻停止正在念的台詞
-  var rw=await genSafe(i,{kind:'deal_win'});
-  var pl=null;
-  var ok=await speakTurn(runId,i,rw,'deal_win',{allowDeal:true,nextThinker:1-i,onStart:function(){pl=genSafe(1-i,{kind:'deal_lose'});}});
-  if(ok&&pl){var rl=await pl;await speakTurn(runId,1-i,rl,'deal_lose',{allowDeal:true});}
+async function stageVideos(runId){
+  H.phase='video';H.section='開場';
+  // 影片播放的同時，先請 A-07 想好應徵意願
+  H.pre.motive=gen(A07,taskA07Motive());
+  await playVideo(runId,{idx:1,title:'公司介紹',ms:VIDEO1_MS,src:VIDEO1_SRC});
+  await playVideo(runId,{idx:2,title:'職業介紹：'+H.card.title,ms:VIDEO2_MS,src:video2Src(H.card),text:JOB_INTRO[H.card.key]||''});
+}
+
+// ── 應徵意願（藍色區）──
+async function stageMotive(runId){
+  H.phase='motive';H.section='應徵意願';
+  var title=H.card.title;
+  await say(runId,IV,'歡迎來到 NEXT HIRE 甄選中心。今天這場面試，要看看在 AI 什麼都會的時代，人類還有什麼價值，是 AI 給不了的。','open');
+  await say(runId,IV,'本次'+q2(title)+'職缺共有兩位應徵者，一位是人類，另一位是 AI。','open');
+  await say(runId,A07,'您好，請多指教。我已經準備好了。','a07_enter');
+  await say(runId,IV,'請開始闡述應徵意願。A-07，你先。','prompt');
+  think(A07);
+  await say(runId,A07,await H.pre.motive,'a07_motive');
+  await say(runId,IV,'好。現在換你，請開始闡述你的應徵意願。','prompt');
+  var u=await listen(runId,MOTIVE_MS,'請闡述你的應徵意願','motive');
+  think(IV);
+  var interject=Math.random()<A07_INTERJECT_CHANCE;
+  var pA=interject?gen(A07,taskA07Comment(u,'應徵意願')):null;
+  await say(runId,IV,await gen(IV,taskIvReply(u,'應徵意願','針對「跟'+title+'這個職位有沒有關係」給一句評語')),'motive_reply');
+  if(pA)await say(runId,A07,await pA,'a07_comment');
+}
+
+// ── 暖場問答（藍色區）──
+async function stageIcebreak(runId){
+  H.phase='icebreak';H.section='暖場問答';
+  var q=pick(ICEBREAK_BANK);
+  H.qcard={label:'暖場問題',text:q};
+  await say(runId,IV,'暖場問題。'+q,'icebreak_q');
+  var u=await listen(runId,ICEBREAK_MS,'回答暖場問題','icebreak');
+  think(IV);
+  await say(runId,IV,await gen(IV,taskIvReply(u,'暖場問題「'+q+'」','先複述他的回答，停頓，再冷冷吐槽一句（吐槽回答，不吐槽人）')),'icebreak_reply');
+  await say(runId,A07,'根據數據，這題我的答案有 3 個重點——','a07_try');
+  await say(runId,IV,'跳過。這題你不用回答。','skip');
+  H.qcard=null;
+}
+
+// ── 搶答環節（黃色區）：倒數 3、2、1 → 連按按鈕 10 下搶答；AI 在 1.5～3 秒內搶到 ──
+async function runRace(runId){
+  chk(runId);
+  var t=nowSrv();
+  H.race={id:randId('r'),state:'count',goAt:t+3000,need:RACE_PRESSES,user:0,aiMs:Math.round(RACE_AI_MIN+Math.random()*(RACE_AI_MAX-RACE_AI_MIN)),winner:''};
+  H.status='race';H.thinker=-1;H.hint='倒數結束後，連按按鈕 '+RACE_PRESSES+' 下搶答！';
+  await hostPublish();
+  while(nowSrv()<H.race.goAt){if(!alive(runId))throw STOP;await sleep(30);}
+  H.race.state='go';H.race.aiAt=H.race.goAt+H.race.aiMs;
+  await hostPublish();
+  var lastPub=Date.now(),lastCount=0;
+  while(!H.race.winner){
+    if(!alive(runId))throw STOP;
+    if(H.race.user>=H.race.need)H.race.winner='user';
+    else if(nowSrv()>=H.race.aiAt)H.race.winner='ai';
+    else{
+      if(H.race.user!==lastCount&&Date.now()-lastPub>120){lastCount=H.race.user;lastPub=Date.now();hostPublish();}
+      await sleep(25);
+    }
+  }
+  H.race.state='done';H.race.doneAt=nowSrv();
+  H.btnLockUntil=Date.now()+RACE_LOCK_MS; // 按鈕失效 1 秒，避免連按到下一步
+  H.hint=H.race.winner==='user'?'你搶到了！':'A-07 搶到了！';
+  await hostPublish();
+  await sleep(1400);
+  var w=H.race.winner;
+  H.race=null;H.status='idle';
+  return w;
+}
+async function stageQuiz(runId){
+  H.phase='quiz';H.section='搶答環節';
+  var qs=pickN(QUIZ_BANK[H.card.key]||QUIZ_BANK['1'],QUIZ_ROUNDS);
+  await say(runId,IV,'接下來是搶答，共 '+QUIZ_ROUNDS+' 題。倒數結束後，連按按鈕 '+RACE_PRESSES+' 下搶答。','quiz_intro');
+  for(var r=0;r<qs.length;r++){
+    var q=qs[r];
+    H.qcard={label:'搶答 第 '+(r+1)+' 題／共 '+qs.length+' 題',text:q,n:r+1,total:qs.length};
+    var pAI=gen(A07,taskA07Quiz(q)); // 念題目的同時先想好 A-07 的答案
+    await say(runId,IV,'第 '+(r+1)+' 題。'+q,'quiz_q');
+    var w=await runRace(runId);
+    if(w==='ai'){
+      await say(runId,IV,'A-07 先搶到。請回答。','race_ai');
+      think(A07);
+      var aiAns=await pAI;
+      await say(runId,A07,aiAns,'quiz_a07');
+      await say(runId,IV,'換你。'+Math.round(QUIZ_ANSWER_MS/1000)+' 秒。','prompt');
+      var u=await listen(runId,QUIZ_ANSWER_MS,'回答第 '+(r+1)+' 題','quiz');
+      if(r===qs.length-2)H.pre.scenario=gen(IV,taskIvScenario());
+      think(IV);
+      var cm=Math.random()<A07_COMMENT_CHANCE&&u?gen(A07,taskA07Comment(u,'搶答題「'+q+'」')):null;
+      await say(runId,IV,await gen(IV,taskIvReply(u,'搶答題「'+q+'」','判斷他的回答對這份工作有沒有道理（A-07 剛剛答的是：'+aiAns+'）')),'quiz_reply');
+      if(cm)await say(runId,A07,await cm,'a07_comment');
+    }else{
+      await say(runId,IV,'你先搶到。請回答，'+Math.round(QUIZ_ANSWER_MS/1000)+' 秒。','race_user');
+      var u2=await listen(runId,QUIZ_ANSWER_MS,'回答第 '+(r+1)+' 題','quiz');
+      if(r===qs.length-2)H.pre.scenario=gen(IV,taskIvScenario());
+      think(IV);
+      await say(runId,IV,await gen(IV,taskIvReply(u2,'搶答題「'+q+'」','判斷他的回答對這份工作有沒有道理，最後一句請 A-07 回答（例如「A-07，換你。」）')),'quiz_reply');
+      think(A07);
+      await say(runId,A07,await pAI,'quiz_a07');
+    }
+  }
+  H.qcard=null;
+}
+
+// ── 辯論環節（綠色區）──
+async function stageDebate(runId){
+  H.phase='debate';H.section='辯論環節';
+  think(IV);
+  var scen=await (H.pre.scenario||gen(IV,taskIvScenario()));
+  H.qcard={label:'辯論題',text:scen};
+  var pSol=gen(A07,taskA07Debate(scen));
+  await say(runId,IV,'最後是辯論題。'+scen,'debate_q');
+  think(A07);
+  var sol=await pSol;
+  await say(runId,A07,sol,'debate_a07');
+  await say(runId,IV,'換你。你可以反駁 A-07，或提出比它更好的方法。','prompt');
+  var u=await listen(runId,DEBATE_MS,'反駁 A-07，或提出更好的方法','debate');
+  think(IV);
+  var fu=await gen(IV,taskIvFollowup(scen,sol,u));
+  H.qcard={label:'面試官追問',text:fu};
+  await say(runId,IV,fu,'followup_q');
+  await listen(runId,FOLLOWUP_MS,'回答面試官的追問','followup');
+}
+
+// ── 結語 → 產生結果 → 收據 ──
+async function stageClosing(runId,reason){
+  H.inClosing=true;
+  H.phase='closing';H.section='面試結束';H.endReason=reason;
+  H.qcard=null;H.race=null;H.answer=null;H.answerOpen=false;H.video=null;
   stopRecognition();
-  if(H&&H.id===runId){
-    H.phase='ended';H.endReason='deal';H.status='ended';H.thinker=-1;
-    H.hint='面試結束 ・ 正在產生收據';
-    await hostPublish();
-    await showReceiptWhenReady(runId);
-  }
-}
-var TIMEOUT_CLOSER=1;          // 時間到沒人敲槌時，說收尾話的 AI（1＝程以墨）
-async function hostEnd(runId,reason){
+  startReceipt(); // 結語講的同時，在背景替兩位評分
+  think(IV);
+  var fb=await gen(IV,taskIvClosing(reason==='timeout'));
+  await say(runId,IV,(reason==='timeout'?'時間到。':'')+fb+'今天的面試到此結束，結果會再另行通知兩位。','closing');
   if(!H||H.id!==runId)return;
-  if(H.phase==='closing'||H.phase==='ended'||H.phase==='receipt')return;
-  if(reason==='timeout'){
-    // 時間到、沒人敲槌：程以墨說一句收尾話，再出收據
-    H.phase='closing';H.endReason='timeout';H.prefetch=null;H.pendingWarn=null;
-    H.status='thinking';H.thinker=TIMEOUT_CLOSER;H.hint='面試時間到';H.note='';
-    SR.pending='';stopRecognition();
-    startReceipt(); // 收尾話講的同時，在背景替收據評分
-    await hostPublish();
-    var rc=await genSafe(TIMEOUT_CLOSER,{kind:'timeout_close'});
-    await speakTurn(runId,TIMEOUT_CLOSER,rc,'timeout_close',{allowDeal:true});
-    if(!H||H.id!==runId||H.phase!=='closing')return;
-  }
-  H.phase='ended';H.endReason=reason;H.status='ended';H.thinker=-1;H.prefetch=null;
-  H.hint='面試結束 ・ 正在產生收據';
-  stopRecognition();
+  H.phase='ended';H.status='ended';H.thinker=-1;H.hint='';H.turn=null;
   await hostPublish();
   await showReceiptWhenReady(runId);
 }
-// 保險：時間到了但台詞拖太久，超過 15 秒就強制結束
-setInterval(function(){
-  if(!H||!H.deadline)return;
-  if((H.phase==='intro'||H.phase==='round1'||H.phase==='open')&&nowSrv()>H.deadline+15000)hostEnd(H.id,'timeout');
-},500);
+
+// ── 實體按鈕（一顆）：依目前流程決定功能 ──
+//  播影片時：按兩下＝跳過；搶答時：連按 10 下＝搶答；體驗者回答時：按一下＝回答完畢（下一步）
+var lastPressAt=0;
+function buttonPress(){
+  if(!isHost()||!H)return;
+  var now=Date.now();
+  flashButtonDot();
+  if(H.phase==='video'&&H.video){
+    if(now-lastPressAt<=DOUBLE_PRESS_MS){H.videoSkip=true;lastPressAt=0;}
+    else lastPressAt=now;
+    return;
+  }
+  lastPressAt=now;
+  if(H.race){
+    if(H.race.state==='go'&&!H.race.winner)H.race.user=Math.min(H.race.need,H.race.user+1);
+    return;
+  }
+  if(now<H.btnLockUntil)return;
+  if(H.answerOpen){H.answerSkip=true;return;}
+}
 
 // ════════════════════════════════════════════════════════
 //  AI 台詞生成（主控電腦呼叫，經 Cloudflare Worker 轉給 OpenAI）
 // ════════════════════════════════════════════════════════
-var FALLBACK_LINES={
-  0:{default:'你的回答還不足以說服我。請給我一個具體的成果。',warn:'你還沒有聽到我的條件就想結束？你不想面試了嗎？',deal_win:'很好。希望你的表現能證明這個價格是合理的。',deal_lose:'這是你的選擇。我會把這個結果記錄進我的模型。',timeout_close:'時間到了。沒有決定，本身就是一種決定。'},
-  1:{default:'等等，這個想法很有意思，再多說一點！',warn:'欸，我都還沒開價耶，你這樣就要走了？你不想面試了嗎？',deal_win:'太好了！我已經開始期待你會提出什麼問題了！',deal_lose:'好吧，可惜了。不過你會後悔沒選一個更有趣的地方喔。',timeout_close:'時間到囉！好可惜，今天沒有成交，不過很高興認識你！'}
+var FALLBACK={
+  0:{reply:'方向對了，但可以再具體一點。',silent:'沉默不是答案。',scenario:'如果你們同時接到兩個緊急任務，人力卻只夠處理一個，你們會怎麼做？',followup:'如果你的做法失敗了，下一步呢？',closing:'今天的表現，我都記下了。',default:'好，下一位。'},
+  1:{motive:'根據數據，我能 24 小時工作，效率是人類的 87 倍。我很適合這份工作。開玩笑的，是 88 倍。',quiz:'建議先照標準流程處理，可降低 63% 的錯誤率。我算過了。',debate:'建議全面自動化，可省下 72% 人力成本。效率提升 3.1 倍。',comment:'嗯，跟我的答案相似度 72%。不錯。',default:'根據數據，我已經準備好了。'}
 };
 var lastAiErrorNotif=0;
-async function genSafe(i,ctx){
-  try{
-    return await generateLine(i,ctx);
-  }catch(e){
-    console.error('[AI] 生成失敗',i,ctx&&ctx.kind,e.message);
-    if(Date.now()-lastAiErrorNotif>8000){lastAiErrorNotif=Date.now();showNotif('AI 生成失敗，改用備用台詞：\n'+String(e.message).slice(0,80));}
-    var fb=FALLBACK_LINES[i]||FALLBACK_LINES[0];
-    return {bid:false,salary:0,reverse:'none',spokenText:fb[ctx&&ctx.kind]||fb.default,failed:true};
+// 永遠不丟錯：AI 失敗時用備用台詞，面試不會停住
+async function gen(who,task){
+  try{return await generateLine(who,task);}
+  catch(e){
+    console.warn('[AI] 生成失敗，使用備用台詞',e.message);
+    if(Date.now()-lastAiErrorNotif>15000){lastAiErrorNotif=Date.now();showNotif('AI 連線失敗：'+String(e.message||e).slice(0,120));}
+    var f=FALLBACK[who]||FALLBACK[0];
+    return (task.fallback&&f[task.fallback])||f.default;
   }
 }
-
-function transcriptText(){
-  var lines=H.transcript.slice(-18).map(function(t){
-    if(t.who==='user')return '體驗者：'+t.text;
-    var n=getRole(t.who).name;
-    return n+'：'+t.text+(t.offer?'【出價 '+fmtSpoken(t.offer)+'】':'');
-  });
-  return lines.join('\n')||'（尚無對話）';
+function whoName(w){return w==='user'?'體驗者':(w===IV?'面試官':'A-07');}
+function transcriptText(n){
+  var lines=H.transcript.slice(-(n||16));
+  if(!lines.length)return '（還沒有對話）';
+  return lines.map(function(t){return whoName(t.who)+'：'+t.text;}).join('\n');
 }
-function offerText(i){
-  var o=H.offers[i];
-  return o?(fmtSpoken(o.amount)+'（已出價 '+o.count+' 次）'):'尚未出價';
+function userSaid(u){return u?q2(u):'（體驗者在時間內沒有說話）';}
+
+function taskIvReply(u,topic,goal){
+  return {kind:'reply',max:40,fallback:u?'reply':'silent',
+    text:'體驗者剛剛回答了'+topic+'。\n體驗者說：'+userSaid(u)+'\n請用一句話回應（25 字以內最好，最多 40 字）：'+goal+'。'+
+      (u?'要直接引用他說的一小段話。':'他沒有說話，請用冷面幽默點出「沉默不是答案」之類的意思。')+'不要問新問題。'};
+}
+function taskIvScenario(){
+  return {kind:'scenario',max:70,fallback:'scenario',
+    text:'現在要進入辯論環節。請出一題和「'+H.card.title+'」這份工作有關的職場情境題，讓 A-07 和體驗者各自提出解決方案。'+
+      '情境要具體、有兩難（例如效率和人情、規定和彈性之間的取捨），可以參考體驗者前面回答中提到的內容，讓題目跟他有關。'+
+      '不要和搶答題重複。只要說出情境和問題本身（例如「如果……，你們會怎麼做？」），40～70 字，以問句結尾。'};
+}
+function taskIvFollowup(scen,sol,u){
+  return {kind:'followup',max:45,fallback:'followup',
+    text:'辯論題：'+scen+'\nA-07 的方案：'+sol+'\n體驗者的回應：'+userSaid(u)+'\n'+
+      '請根據體驗者的回應追問一題（例如他的方案遇到困難時怎麼辦、或要他說得更具體）。'+(u?'可以先用很短的一句引用他的話。':'他剛剛沒有說話，追問時讓他再試一次。')+'以問句結尾，45 字以內。'};
+}
+function taskIvClosing(timeout){
+  return {kind:'closing',max:35,fallback:'closing',
+    text:'面試'+(timeout?'時間到了，':'')+'要結束了。請用符合你人格的一句話，給體驗者一個簡短回饋（可以引用他說過的一句話）。'+
+      '不能透露錄取結果或分數，也不要說「結果會再通知」（系統會自己接）。25 字以內。'};
+}
+function taskA07Motive(){
+  return {kind:'motive',max:50,fallback:'motive',
+    text:'面試官請兩位應徵者闡述應徵意願，你先講。請說明你為什麼想應徵「'+H.card.title+'」，用誇張又精準的數據炫耀你的能力，最後補一句冷笑話或「開玩笑的」。可以用「我是 A-07」開頭。50 字以內。'};
+}
+function taskA07Quiz(q){
+  return {kind:'quiz',max:45,fallback:'quiz',
+    text:'這是應徵「'+H.card.title+'」的搶答題：'+q+'\n請回答。照題目的字面意思、效率至上地給一個合乎規定的做法，帶一個精準到荒謬的數字，結尾補一句冷笑話或「開玩笑的」。40 字以內。'};
+}
+function taskA07Debate(scen){
+  return {kind:'debate',max:50,fallback:'debate',
+    text:'辯論題：'+scen+'\n你先提出解決方案：走「省人力、省成本、全面自動化」的方向，用數據說明效率，完全沒考慮到人的感受。50 字以內。'};
+}
+function taskA07Comment(u,topic){
+  return {kind:'comment',max:35,fallback:'comment',
+    text:'體驗者剛剛回答了'+topic+'：'+userSaid(u)+'\n請用客氣但有點欠揍的語氣插嘴評論一句（例如拿他的答案跟你的資料庫比較、給一個相似度百分比）。30 字以內，不要問問題。'};
 }
 
-function buildInstructions(i){
-  var me=getRole(i),op=getRole(1-i),c=H.card;
+function buildInstructions(who){
+  var r=getRole(who);
   return [
-    '你正在互動裝置《衡評述值 Pricetory》中扮演一位 AI 面試官。',
-    '【世界觀】AI 時代來臨，大部分工作都被 AI 取代了。體驗者是一位需要工作的人類，拿著一張職業卡前來應徵。現場有兩間不同的大型 AI 企業，各派一位高層面試同一位人才，並用「月薪」互相競標。只有極少數人類能被錄取。最後由體驗者敲槌，決定跟哪一間企業成交。',
-    '【你的身分與人格】\n'+me.persona,
-    '【對手】另一間 AI 企業的'+(op.title||'')+'「'+op.name+'」。你們代表不同企業、立場不同，正在搶同一位人才。',
-    '【現場氛圍】你、'+op.name+'和體驗者三個人在同一張桌子上，是一場自由、緊湊、有臨場感的對話，不是一問一答的制式面試。你們會追問體驗者、對他的回答立刻有反應、為了搶人互相較勁。但體驗者才是主角：你們是在面試他。',
-    '【應徵職位】'+c.title+'。市場月薪行情 '+fmtSpoken(c.min)+'～'+fmtSpoken(c.max)+'。',
-    '【怎麼問問題】沒有固定題目，也沒有規定你負責哪一類。依照你的人格，從體驗者剛剛說的內容找出你在意的點來問。問題要符合你的人格和這場面試的邏輯（他適不適合這個職位、值不值得這個價錢、AI 能不能取代他）。問法、語氣、句子都由你自由發揮，不要套固定句型，也不要重複你或對手已經說過的話。',
-    '【出價規則】',
-    '1. 只有在體驗者說了話之後，你才可以出價或加價；體驗者沒說話時，價錢一律不動（這種情況系統會告訴你不能出價）。',
-    '2. 體驗者每說一次話，你最多調整出價一次。加價一定要有理由：他剛剛說的話讓你更想要他。',
-    '3. 出價時先說出金額，再說為什麼他值這個價、你對他有什麼期待或能給他什麼條件。出價的這句不要問任何問題。說法要有變化、像你這個人會說的話，不要每次都用「我出月薪」開頭。',
-    '4. 出價單位是新台幣月薪（元），不得低於 '+c.min+' 元，最高不超過 '+salaryCap(c)+' 元（可以略高於行情上限，但不要太誇張）。salary 要和台詞裡的金額一致，同一句金額只說一次。金額用「4萬2千元」這種說法。',
-    '5. 價格只會往上：你的新出價一定要高於目前雙方的最高出價（至少多 1 千元），不能比之前任何一次出價低。不出價時 bid=false、salary=0。你們很想搶到人：出價要有誠意，加價不要只加一點點（通常一次加 3 千到 1 萬元，好的表現可以加更多），但每次不超過目前最高出價的四成。',
-    '6. 如果體驗者開出期待月薪（反向出價），你要明確回應：接受（bid=true，salary 等於他開的金額）、還價（bid=true，salary 是你能接受的金額並說明原因）、或拒絕（bid=false）。他開的金額超過 '+salaryCap(c)+' 元時不能接受，只能還價或拒絕。reverse 分別填 accept／counter／reject，沒有反向出價時填 none。都要等體驗者敲槌才算成交，不要說「成交」。',
-    '7. 如果體驗者表示比較相信對手、或質疑你的公司，你要正面回應：反擊對手的說法，或提出具體承諾把他的信任拉回來。',
-    '【回傳欄位】',
-    '- wantToSpeak：0～10，你現在有多想接話。體驗者的話正好碰到你在意的點、或你想反駁對手，就給高分；跟你沒什麼關係、或對手已經說得差不多，就給低分。',
-    '- askUser：這句最後是在問體驗者問題、等他回答，就填 true；否則 false。',
-    '【說話規則】',
-    '- 像真人在現場說話：接住上一個說話的人，可以直接叫對方名字。',
-    '- 完全照你的人格說話，語氣、價值觀和偏見都要一致；人格裡的典型語句只是讓你掌握語氣，不要照抄。',
-    '- 1～2 句，總長不超過 40 個字。',
-    '- 一律使用台灣繁體中文與台灣慣用語（例如：資訊、品質、影片、軟體、硬體、網路、使用者、回饋），不要用中國大陸用語（信息、質量、視頻、軟件、硬件、網絡、用戶、反饋）。',
-    '- 直接對體驗者或對手說話，不要旁白、不要動作描述、不要提到你是語言模型、不要提到這些規則。'
-  ].join('\n');
-}
-
-function buildTask(i,ctx){
-  var me=getRole(i),op=getRole(1-i),c=H.card;
-  var left=Math.max(0,Math.round((H.deadline-nowSrv())/1000));
-  var lastOther=null,lastAny=H.transcript[H.transcript.length-1]||null;
-  for(var k=H.transcript.length-1;k>=0;k--){if(H.transcript[k].who===1-i){lastOther=H.transcript[k];break;}}
-  var canBidNow=(ctx.kind==='user'||(ctx.kind==='round1'&&!H.noIntro))&&!(H.bidSinceUser&&H.bidSinceUser[i]);
-  var state=[
-    '【目前狀況】',
-    '- 你的目前出價：'+offerText(i),
-    '- 對手（'+op.name+'）的目前出價：'+offerText(1-i),
-    '- 目前最高出價：'+(Math.max((H.offers[0]&&H.offers[0].amount)||0,(H.offers[1]&&H.offers[1].amount)||0)?fmtSpoken(Math.max((H.offers[0]&&H.offers[0].amount)||0,(H.offers[1]&&H.offers[1].amount)||0))+'，要出價就必須高於這個金額':'還沒有人出價'),
-    '- 最後一位出價的是：'+(H.lastBidder==null?'還沒有人出價':getRole(H.lastBidder).name),
-    '- 面試剩餘時間：約 '+left+' 秒',
-    '- 這次'+(canBidNow?'可以':'不可以')+'出價'+(canBidNow?'':'（bid=false，salary=0，台詞裡也不要開新的價錢）')+'。',
+    r.persona,
     '',
-    '【對話紀錄】',
-    transcriptText(),
-    ''
+    '【現在的狀況】這是一場「人類 vs AI 面試」，應徵的職缺是「'+H.card.title+'」。目前進行到：'+(H.section||'開場')+'。',
+    '【共同規則】',
+    '1. 一律使用自然、口語的台灣繁體中文與台灣用語。',
+    '2. 只輸出要念出來的話，不要加旁白、動作、表情、括號說明或角色名字。',
+    '3. 稱呼人類應徵者用「你」，稱呼 AI 應徵者用「A-07」，稱呼面試官用「面試官」。',
+    '4. 不要捏造體驗者沒說過的話。',
+    '5. 遵守字數限制。'
   ].join('\n');
-  var task='';
-  var follow=ctx.follow&&lastOther?('對手'+op.name+'剛剛先回應了：「'+lastOther.text+'」'+(lastOther.offer?'（他出價 '+fmtSpoken(lastOther.offer)+'）':'（他沒有出價）')+'。你可以順著、反駁，或補充他沒講到的點；如果你沒什麼要補充，wantToSpeak 給低分。\n'):'';
-  var planned=(ctx.follow&&typeof ctx.plannedBid==='boolean'&&canBidNow)?('你原本的判斷是這次'+(ctx.plannedBid?'要':'不要')+'出價，請維持這個決定（金額可以依對手的出價調整）。\n'):'';
-  var askedAlready=ctx.follow&&lastOther&&/[？?]/.test(lastOther.text);
-  switch(ctx.kind){
-    case 'round1':
-      if(H.noIntro){
-        task='體驗者在 30 秒的自我介紹時間裡一句話都沒說。這是你第一次發言。\n'+follow+
-          '依你的人格回應他的沉默，並問他一個問題，讓他開口。這次不能出價。';
-      }else{
-        task='體驗者剛剛用 30 秒做完自我介紹（見對話紀錄最後一行）。這是你在這場面試第一次發言。\n'+follow+planned+
-          '只有當他的話裡出現符合你「核心價值觀」或「你想找的人」的具體事例時，才開價：開一個有誠意的價格（大約在行情中段，表現特別好可以更高），說原因和你對他的期待。'+
-          '「認真、努力、願意學習、願意加班、穩定」這類泛泛的自我評價不算理由。'+
-          '如果沒有具體事例，或他說的內容踩到你最討厭的特質，就不要出價，依你的人格直接質疑他或問他一個問題。';
-      }
-      break;
-    case 'user':
-      task='體驗者剛剛說：「'+ctx.userText+'」\n'+follow+planned+
-        '請針對他這句話回應。他提出了符合你價值觀的具體事例、讓你更想要他，就出價或加價；只是泛泛的自我評價就不要加，改為追問、質疑或評論。'+
-        (ctx.userAsk?'【重要】他開出期待月薪 '+fmtSpoken(ctx.userAsk)+'。你這句一定要明確回應這個金額：接受（照付 '+fmtSpoken(ctx.userAsk)+'）、還價（說出你的金額和為什麼不是 '+fmtSpoken(ctx.userAsk)+'）、或拒絕（說明原因），並填 reverse。'+(ctx.userAsk>salaryCap(c)?'這個金額超過上限，不能接受。':''):'')+
-        '如果他表示比較相信'+op.name+'或質疑你的公司，依第 7 點回應；如果他表示比較相信你，可以趁勢鞏固，但不要得意忘形。'+
-        (askedAlready?'對手剛剛已經問了體驗者問題，除非你非說不可，否則不要再問另一個問題，把回答的空間留給體驗者。':'');
-      break;
-    case 'ai_talk':
-      task='體驗者還沒說話。請接'+op.name+'剛剛那句話：反駁、補充或評論，也可以直接問體驗者一個問題。不能出價。';
-      break;
-    case 'handoff':
-      task='你們兩位已經連續講了兩句，體驗者都還沒說話。請先簡短接住'+op.name+'的話，然後把話交給體驗者：依你的人格問體驗者一個問題（用「你」稱呼體驗者，不要問'+op.name+'），讓他有機會回答。不能出價。askUser=true。';
-      break;
-    case 'silence':
-      task='剛剛的問題，體驗者過了好幾秒都沒有回答。依你的人格回應他的沉默（例如問他為什麼不回答、是不是答不出來、或換個方式再問一次），讓他開口。不能出價。askUser=true。';
-      break;
-    case 'banter':
-      task='已經問了體驗者好幾次，他都沒有回答。現在你轉頭跟'+op.name+'聊一句：評論體驗者的沉默或表現，或順勢吐槽'+op.name+'。不要問體驗者問題，不能出價。askUser=false。';
-      break;
-    case 'banter_end':
-      task=op.name+'剛剛跟你說：「'+(lastOther?lastOther.text:'')+'」。先回他一句，再把話交回體驗者：用你的方式問他一個問題，給他最後的機會表現。不能出價。askUser=true。';
-      break;
-    case 'expose':
-      task='現在你要「爆料」：當著體驗者的面，揭露對手'+op.name+'所屬企業的一個負面內幕（例如過度加班導致人才流失、裁員、績效壓榨、只會畫大餅等，依你的人格語氣即興編，聽起來要像真的發生過），質疑對方開的條件有沒有誠意。不能出價，不要問體驗者問題。';
-      break;
-    case 'expose_reply':
-      task='對手'+op.name+'剛剛當著體驗者的面爆料你的公司：「'+(lastOther?lastOther.text:'')+'」\n'+
-        '請依你的人格狡辯、澄清或反咬回去，最後讓體驗者自己判斷要相信誰（問他一句）。不能出價。askUser=true。';
-      break;
-    case 'warn':
-      task='體驗者剛剛想直接跟你的企業成交，但你根本還沒有開出任何條件。請用你的人格語氣回一句帶點警告意味的話（例如「你不想面試了嗎？」的意思），提醒他你還沒出價。不能出價。';
-      break;
-    case 'deal_win':
-      task='體驗者敲槌了，選擇和你的企業成交，月薪 '+fmtSpoken(H.deal.amount)+'。請用一句符合你人格的話作結。不能出價。';
-      break;
-    case 'deal_lose':
-      task='體驗者敲槌了，選擇了對手'+op.name+'的企業（月薪 '+fmtSpoken(H.deal.amount)+'）。請用一句符合你人格的話回應（可以帶點不甘心或評論）。不能出價。';
-      break;
-    case 'timeout_close':
-      task='三分鐘的面試時間到了，體驗者沒有敲槌，沒有和任何一間企業成交（目前雙方的出價：'+[0,1].map(function(k){return getRole(k).name+(H.offers[k]?' '+fmtSpoken(H.offers[k].amount):' 沒出價');}).join('、')+'）。請代表兩邊用一句符合你人格的話為這場面試收尾（可以帶點可惜或評論）。不能出價，不要問問題。';
-      break;
-    default:
-      task='請繼續面試。';
-  }
-  return state+'【這次的任務】\n'+task;
-}
-
-// AI 偶爾會冒出中國大陸用語，念出來前換成台灣用語
-var TW_TERMS=[['視頻','影片'],['信息','資訊'],['質量','品質'],['軟件','軟體'],['硬件','硬體'],['網絡','網路'],['用戶','使用者'],['反饋','回饋'],['默認','預設'],['渠道','管道'],['靠譜','可靠'],['屏幕','螢幕'],['鼠標','滑鼠'],['程序員','工程師'],['文件夾','資料夾'],['數碼','數位'],['互聯網','網路'],['菜單','選單'],['短信','簡訊'],['打印','列印']];
-function toTaiwanTerms(t){
-  t=String(t||'');
-  for(var k=0;k<TW_TERMS.length;k++)t=t.split(TW_TERMS[k][0]).join(TW_TERMS[k][1]);
-  return t;
-}
-
-var MAX_LINE_CHARS=55;
-// 台詞太長時，在句子結尾（。！？）截斷，至少保留第一句；避免念太久拖慢節奏
-function trimLine(t,max){
-  t=String(t||'').trim();if(t.length<=max)return t;
-  var parts=t.match(/[^。！？!?]+[。！？!?]?/g)||[t];
-  var out='';
-  for(var i=0;i<parts.length;i++){
-    if(out&&(out+parts[i]).length>max)break;
-    out+=parts[i];
-  }
-  return out.length>max+25?out.slice(0,max)+'…':out;
 }
 function extractOpenAIText(data){
   if(!data)return '';
@@ -2442,112 +2291,60 @@ function extractOpenAIText(data){
   }
   return '';
 }
-
-// 該把話交給體驗者的句子，問題卻是問對手時，請 AI 改寫成問體驗者
-async function rewriteAskUser(i,line){
-  var op=getRole(1-i);
-  var idToken=await getAuthToken();
-  var body=JSON.stringify({
-    model:OPENAI_MODEL,
-    input:[
-      {role:'developer',content:[{type:'input_text',text:'你是'+getRole(i).name+'，正在面試一位應徵者（體驗者）。下面這句台詞最後的問題是在問「'+op.name+'」，請改寫成：前半可以保留對'+op.name+'的回應，但最後的問題一定要直接問體驗者（用「你」稱呼體驗者），不要再問'+op.name+'。語氣和人格不變，1～2 句、40 字以內，台灣繁體中文。只輸出改寫後的台詞。'}]},
-      {role:'user',content:[{type:'input_text',text:line}]}
-    ],
-    temperature:0.4,max_output_tokens:120
-  });
-  var resp=await fetch(WORKER_BASE+'/openai/v1/responses',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+idToken},body:body});
-  if(!resp.ok)throw new Error('HTTP '+resp.status);
-  var t=extractOpenAIText(await resp.json());
-  return toTaiwanTerms(String(t||'').trim().replace(/^["「]|["」]$/g,''));
-}
-function questionTargetsRival(i,text){
-  var op=getRole(1-i),given=op.name.slice(1);
-  var parts=String(text).match(/[^。！？!?]+[。！？!?]?/g)||[text];
-  var q=parts.filter(function(x){return /[？?]\s*$/.test(x);}).pop();
-  if(!q)return false;
-  return q.indexOf(op.name)>=0||q.indexOf(given)>=0;
-}
-async function rewriteWithoutQuestion(i,line,amount){
-  var idToken=await getAuthToken();
-  var body=JSON.stringify({
-    model:OPENAI_MODEL,
-    input:[
-      {role:'developer',content:[{type:'input_text',text:'你是'+getRole(i).name+'，正在面試時對體驗者開出月薪 '+fmtSpoken(amount)+'。把下面這句台詞改寫成一句出價的話：先說出「'+fmtSpoken(amount)+'」這個金額（說法自然，不一定要用「我出月薪」開頭），再保留原本的理由，加上你對體驗者的期待或能給他的條件。不可以有任何問句。語氣和人格不變，1～2 句、40 字以內，台灣繁體中文。只輸出改寫後的台詞。'}]},
-      {role:'user',content:[{type:'input_text',text:line}]}
-    ],
-    temperature:0.4,max_output_tokens:120
-  });
-  var resp=await fetch(WORKER_BASE+'/openai/v1/responses',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+idToken},body:body});
-  if(!resp.ok)throw new Error('HTTP '+resp.status);
-  var t=extractOpenAIText(await resp.json());
-  return toTaiwanTerms(String(t||'').trim().replace(/^["「]|["」]$/g,''));
-}
-async function generateLine(i,ctx){
+async function generateLine(who,task){
   if(!workerReady())throw new Error('Proxy 尚未設定');
   var body=JSON.stringify({
     model:OPENAI_MODEL,
     input:[
-      {role:'developer',content:[{type:'input_text',text:buildInstructions(i)}]},
-      {role:'user',content:[{type:'input_text',text:buildTask(i,ctx)}]}
+      {role:'developer',content:[{type:'input_text',text:buildInstructions(who)}]},
+      {role:'user',content:[{type:'input_text',text:'【目前為止的對話】\n'+transcriptText(16)+'\n\n【你現在要說的話】\n'+task.text}]}
     ],
-    text:{format:{type:'json_schema',name:'pricetory_turn',strict:true,schema:{
+    text:{format:{type:'json_schema',name:'nexthire_line',strict:true,schema:{
       type:'object',additionalProperties:false,
-      properties:{
-        bid:{type:'boolean'},
-        salary:{type:'integer'},
-        reverse:{type:'string',enum:['none','accept','counter','reject']},
-        askUser:{type:'boolean'},
-        wantToSpeak:{type:'integer'},
-        spokenText:{type:'string'}
-      },
-      required:['bid','salary','reverse','askUser','wantToSpeak','spokenText']
+      properties:{spokenText:{type:'string'}},required:['spokenText']
     }}},
     temperature:0.85,
-    max_output_tokens:300
+    max_output_tokens:260
   });
-  console.log('[AI] request',getRole(i).name,ctx.kind);
   for(var attempt=1;attempt<=3;attempt++){
     var idToken=await getAuthToken();
     var resp=await fetch(WORKER_BASE+'/openai/v1/responses',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+idToken},body:body});
     var rawText='',data=null;
     try{rawText=await resp.text();data=rawText?JSON.parse(rawText):null;}catch(e){data=null;}
-    if([429,500,502,503,504].indexOf(resp.status)>=0&&attempt<3){await sleep(attempt===1?1500:4000);continue;}
-    if(!resp.ok){throw new Error((data&&data.error&&(data.error.message||JSON.stringify(data.error)))||rawText||('HTTP '+resp.status));}
-    var raw=extractOpenAIText(data);
-    var parsed=null;
-    try{parsed=JSON.parse(raw);}catch(e){
-      var m=raw.match(/\{[\s\S]*\}/);if(m){try{parsed=JSON.parse(m[0]);}catch(e2){}}
-    }
+    if([429,500,502,503,504].indexOf(resp.status)>=0&&attempt<3){await sleep(attempt===1?1200:3000);continue;}
+    if(!resp.ok)throw new Error((data&&data.error&&(data.error.message||JSON.stringify(data.error)))||rawText||('HTTP '+resp.status));
+    var raw=extractOpenAIText(data),parsed=null;
+    try{parsed=JSON.parse(raw);}catch(e){var m=raw.match(/\{[\s\S]*\}/);if(m){try{parsed=JSON.parse(m[0]);}catch(e2){}}}
     if(!parsed||!parsed.spokenText)throw new Error('AI 回傳格式錯誤：'+raw.slice(0,120));
-    parsed.spokenText=trimLine(toTaiwanTerms(String(parsed.spokenText).replace(/^["「]|["」]$/g,'')),MAX_LINE_CHARS);
-    parsed.salary=parseInt(parsed.salary,10)||0;
-    if(['round1','user'].indexOf(ctx.kind)<0||(ctx.kind==='round1'&&H.noIntro)){parsed.bid=false;parsed.salary=0;}
-    parsed.wantToSpeak=Math.max(0,Math.min(10,parseInt(parsed.wantToSpeak,10)||0));
-    // 該把話交給體驗者的句子，問題卻是問對手 → 改寫成問體驗者
-    if(['handoff','silence','banter_end','expose_reply'].indexOf(ctx.kind)>=0&&questionTargetsRival(i,parsed.spokenText)){
-      try{
-        var fx=await rewriteAskUser(i,parsed.spokenText);
-        if(fx&&/[？?]/.test(fx)&&!questionTargetsRival(i,fx))parsed.spokenText=fx;
-      }catch(e){console.warn('[AI] 改寫失敗',e.message);}
-    }
-    // 出價的這句不能有問句：有的話請 AI 改寫一次（保留金額、原因與期待）
-    if(parsed.bid&&parsed.salary>0&&(/[？?]/.test(parsed.spokenText)||!findSpokenAmounts(parsed.spokenText).length)){
-      try{
-        var fixed=await rewriteWithoutQuestion(i,parsed.spokenText,parsed.salary);
-        if(fixed&&!/[？?]/.test(fixed)&&findSpokenAmounts(fixed).length)parsed.spokenText=fixed;
-      }catch(e){console.warn('[AI] 改寫失敗',e.message);}
-    }
-    console.log('[AI]',getRole(i).name,ctx.kind,parsed);
-    return parsed;
+    var t=toTaiwanTerms(String(parsed.spokenText).trim().replace(/^["「]|["」]$/g,'').replace(/^(面試官|A-07)[：:]\s*/,''));
+    t=trimLine(t,task.max||45);
+    console.log('[AI]',whoName(who),task.kind,t);
+    return t;
   }
   throw new Error('OpenAI 暫時忙碌，請稍後再試');
+}
+var TW_TERMS=[['視頻','影片'],['信息','資訊'],['質量','品質'],['軟件','軟體'],['硬件','硬體'],['網絡','網路'],['用戶','使用者'],['反饋','回饋'],['默認','預設'],['渠道','管道'],['靠譜','可靠'],['屏幕','螢幕'],['鼠標','滑鼠'],['程序員','工程師'],['文件夾','資料夾'],['數碼','數位'],['互聯網','網路'],['菜單','選單'],['短信','簡訊'],['打印','列印'],['出租車','計程車'],['的士','計程車'],['導航儀','導航'],['便利店','便利商店'],['保安','保全']];
+function toTaiwanTerms(t){
+  t=String(t||'');
+  for(var k=0;k<TW_TERMS.length;k++)t=t.split(TW_TERMS[k][0]).join(TW_TERMS[k][1]);
+  return t;
+}
+// 台詞太長時，在句子結尾（。！？）截斷，至少保留第一句
+function trimLine(t,max){
+  t=String(t||'').trim();if(t.length<=max)return t;
+  var parts=t.match(/[^。！？!?]+[。！？!?]?/g)||[t];
+  var out='';
+  for(var i=0;i<parts.length;i++){
+    if(out&&(out+parts[i]).length>max)break;
+    out+=parts[i];
+  }
+  return out.length>max+25?out.slice(0,max)+'…':out;
 }
 
 // ════════════════════════════════════════════════════════
 //  每台電腦：依 Firebase 上的面試狀態更新畫面、念出自己角色的台詞
+//  螢幕 1（節點 1）＝面試官，螢幕 2（節點 2）＝A-07
 // ════════════════════════════════════════════════════════
-var lastFlashTurnId=null,flashTimer=null;
-
 function onSessionUpdate(s){
   lastSession=s;
   renderSession(s);
@@ -2562,75 +2359,64 @@ function setCenter(title,sub,cls){
   document.getElementById('hud-center-title').textContent=title;
   document.getElementById('hud-center-sub').textContent=sub||'';
 }
+function whoOf(i){return i===IV?'面試官':'A-07・AI 應徵者';}
 
 function renderSession(s){
   if(!activeChar||localRoleIdx===null)return;
   var me=localRoleIdx;
   var phase=(s&&s.phase)||'idle';
-  for(var i=0;i<2;i++)document.getElementById('offer-who-'+i).textContent=roleLabel(i);
-
-  // 職缺
   var c=s&&s.card;
-  document.getElementById('hud-job-title').textContent=c?c.title:'尚未放卡';
-  document.getElementById('hud-job-range').textContent=c?('行情 '+fmtWan(c.min)+'～'+fmtWan(c.max)):'';
 
-  // 出價
-  var offers=(s&&s.offers)||{};
-  for(var j=0;j<2;j++){
-    var o=offers['n'+j];
-    var row=document.getElementById('offer-row-'+j);
-    document.getElementById('offer-amt-'+j).textContent=o?fmtNT(o.amount):'尚未出價';
-    row.className='offer-row'+(o?' has':'')+(s&&s.lastBidder===j?' last':'')+(s&&s.deal&&s.deal.with===j?' deal':'');
+  // 上方：職業、環節、剩餘時間
+  document.getElementById('hud-job-title').textContent=c?c.title:'尚未放卡';
+  document.getElementById('hud-job-range').textContent=(s&&s.section)||'';
+  // 環節進度
+  var prog=document.getElementById('hud-progress');
+  var showProg=['motive','icebreak','quiz','debate','closing'].indexOf(phase)>=0;
+  prog.style.display=showProg?'':'none';
+  if(showProg){
+    var cur=SECTIONS.indexOf(s.section);
+    prog.querySelectorAll('.pg-step').forEach(function(el,k){
+      el.className='pg-step'+(k<cur||phase==='closing'?' done':'')+(k===cur?' on':'');
+    });
   }
-  document.getElementById('offer-note').textContent=(s&&s.note)||'';
-  document.getElementById('hud-offers').style.display=(phase==='idle'||phase==='ready')?'none':'';
 
   // 中央提示
   var hostHint=isHost()?'\n\n鍵盤：'+CARDS.map(function(k){return k.key+' '+k.title;}).join('　'):'';
   if(phase==='idle'){
     var why=(s&&s.endReason==='card_removed')?'職業卡已移除，面試中止。\n\n':'';
-    setCenter('請放上職業卡',why+'選一個你想應徵的職位'+hostHint);
+    setCenter('請放上職業卡',why+'選一個你想應徵的職業'+hostHint);
   }else if(phase==='ready'){
-    setCenter('應徵：'+(c?c.title:''),'請面對鏡頭，面試即將開始');
-  }else if((phase==='ended'||phase==='receipt')){
-    if(s.endReason==='deal'&&s.deal)setCenter('成交！','與 '+s.deal.name+' 的企業成交\n月薪 '+fmtNT(s.deal.amount)+(phase==='ended'?'\n正在產生收據…':''),'deal');
-    else setCenter('面試時間到','本次面試沒有成交\n正在產生收據…');
+    setCenter('應徵：'+(c?c.title:''),'請面對面試官，面試即將開始');
+  }else if(phase==='ended'){
+    setCenter('面試結果生成中…','面試官正在整理今天的評價，請稍候','loading');
   }else{
     setCenter('');
   }
-  document.getElementById('vhint').textContent=(phase==='idle'||phase==='ready')?'':((s&&s.hint)||'');
+  document.getElementById('vhint').textContent=(LIVE_PHASES.indexOf(phase)>=0&&phase!=='video')?((s&&s.hint)||''):'';
+
+  renderVideo(s);
+  renderQcard(s);
+  renderRace(s);
+  renderAnswer(s);
 
   // 下方對話區：兩台螢幕顯示同一段對話（誰在說話就顯示誰）
   var t=s&&s.turn;
   var thinker=s?s.thinker:-1;
   var dlg={show:false,who:'',cls:'',state:'',text:'',dim:false,thinking:false};
-  function whoOf(i){return getRole(i).name+'・'+(getRole(i).title||'');}
-  var userNewer=!!(s&&s.userText&&s.userAt&&(!t||!t.at||s.userAt>t.at));
-  var liveUser=isHost()&&SR.interim&&(phase==='intro'||phase==='open')?SR.interim:'';
-  if(phase==='intro'&&s.status==='speaking'&&t){
-    dlg={show:true,who:whoOf(t.speaker),cls:t.speaker===0?'a':'b',state:'',text:t.text};
-  }else if(phase==='intro'){
-    dlg={show:true,who:'你',cls:'user',state:'自我介紹中',text:liveUser||(isHost()&&SR.introText)||('請說明你為什麼想應徵「'+(c?c.title:'')+'」'),dim:!(liveUser||(isHost()&&SR.introText))};
-  }else if(phase==='round1'||phase==='open'||phase==='deal'||phase==='closing'||phase==='ended'||phase==='receipt'){
-    if(liveUser){
-      dlg={show:true,who:'你',cls:'user',state:'說話中',text:liveUser};
+  var answering=!!(s&&s.answer);
+  var liveUser=answering?((isHost()?joinSpeech(SR.pending,SR.interim):'')||(s.liveText||'')):'';
+  if(['motive','icebreak','quiz','debate','closing'].indexOf(phase)>=0){
+    if(answering){
+      dlg={show:true,who:'你',cls:'user',state:'回答中',text:liveUser||'（請對著麥克風說話）',dim:!liveUser};
     }else if(s.status==='speaking'&&t){
-      dlg={show:true,who:whoOf(t.speaker),cls:t.speaker===0?'a':'b',state:'',text:t.text};
-    }else if(userNewer){
-      dlg={show:true,who:'你',cls:'user',state:'',text:s.userText};
+      dlg={show:true,who:whoOf(t.speaker),cls:t.speaker===IV?'a':'b',state:'',text:t.text};
     }else if(t){
-      dlg={show:true,who:whoOf(t.speaker),cls:t.speaker===0?'a':'b',state:'',text:t.text,dim:phase!=='ended'};
-    }else if(s.userText){
-      dlg={show:true,who:'你',cls:'user',state:'',text:s.userText,dim:true};
+      dlg={show:true,who:whoOf(t.speaker),cls:t.speaker===IV?'a':'b',state:'',text:t.text,dim:true};
     }
-    if(phase!=='ended'&&!(s.status==='speaking')&&!liveUser){
-      if(thinker===2){dlg.state='兩位面試官思考中';dlg.thinking=true;}
-      else if(thinker===0||thinker===1){dlg.state=getRole(thinker).name+' 思考中';dlg.thinking=true;}
-      else if(s.status==='listening'&&phase==='open'){dlg.state=s.askUser?'輪到你回答':'你可以隨時插話';}
-    }else if(s.status==='speaking'&&t&&(thinker===0||thinker===1)&&thinker!==t.speaker){
-      dlg.state='（'+getRole(thinker).name+' 準備回應）';
-    }
+    if(s.status==='thinking'&&(thinker===IV||thinker===A07)){dlg.show=true;dlg.state=(thinker===IV?'面試官':'A-07')+' 思考中';dlg.thinking=true;}
   }
+  if(s&&s.race)dlg.show=false;
   var dEl=document.getElementById('dialogue');
   dEl.classList.toggle('hidden',!dlg.show);
   var whoEl=document.getElementById('dlg-who');whoEl.textContent=dlg.who;whoEl.className='dlg-who '+dlg.cls;
@@ -2638,48 +2424,117 @@ function renderSession(s){
   var txEl=document.getElementById('dlg-text');txEl.textContent=dlg.text;txEl.className='dlg-text'+(dlg.dim?' dim':'');
 
   // 自己角色的動作
-  if(phase==='idle'||phase==='ready'){
+  if(phase==='idle'||phase==='ready'||phase==='video'){
     if(playingTurnId===null)set3DState('idle');
   }else if(s.status==='speaking'&&t&&t.speaker===me){
     // 念台詞時由 handleSpeaking 設成 speaking
-  }else if(thinker===me||thinker===2){
+  }else if(s.status==='thinking'&&thinker===me){
     set3DState('thinking');
-  }else if(phase==='intro'&&s.status==='speaking'&&t){
-    set3DListeningFrom(t.speaker);
-  }else if(phase==='intro'){
-    set3DListeningFrom('user');
   }else if(s.status==='speaking'&&t){
     set3DListeningFrom(t.speaker);
-  }else if((phase==='ended'||phase==='receipt')){
+  }else if(phase==='ended'||phase==='receipt'){
     if(playingTurnId===null)set3DState('idle');
   }else{
     if(playingTurnId===null)set3DListeningFrom('user');
   }
-
-  // 出價特效
-  if(t&&t.offer&&t.id!==lastFlashTurnId&&s.status==='speaking'){
-    lastFlashTurnId=t.id;
-    var fl=document.getElementById('offer-flash');
-    fl.textContent=getRole(t.speaker).name+' 出價 '+fmtNT(t.offer)+(t.lower?'（低於對手）':'');
-    fl.className='offer-flash on'+(t.lower?' lower':'');
-    if(flashTimer)clearTimeout(flashTimer);
-    flashTimer=setTimeout(function(){fl.className='offer-flash';},4000);
-  }
   tickTimer();
+}
+
+// ── 影片（螢幕 1 播放；螢幕 2 蓋半透明黑幕）──
+var videoShownId=null,videoHasFile=false;
+function renderVideo(s){
+  var layer=document.getElementById('video-layer');
+  var v=s&&s.phase==='video'&&s.video;
+  if(!v){
+    if(videoShownId){videoShownId=null;var el0=document.getElementById('intro-video');try{el0.pause();el0.removeAttribute('src');el0.load();}catch(e){}}
+    layer.className='video-layer hidden';return;
+  }
+  if(localRoleIdx!==IV){
+    layer.className='video-layer dim';
+    document.getElementById('vl-dim-text').textContent='請看面試官的螢幕';
+    return;
+  }
+  layer.className='video-layer on'+(videoHasFile&&videoShownId===v.id?' has-file':'');
+  if(videoShownId===v.id)return;
+  videoShownId=v.id;videoHasFile=false;
+  document.getElementById('vl-title').textContent=v.title||'';
+  document.getElementById('vl-text').textContent=v.idx===1?
+    '在 AI 能完成大部分工作的時代，NEXT HIRE 甄選中心只錄取極少數的人類。今天，你將和 AI 應徵者 A-07 同場競爭同一個職缺。':
+    (v.text||'')+'\n\n按鈕怎麼用：輪到你回答時，按一下＝回答完畢；搶答時，連按 '+RACE_PRESSES+' 下＝搶答。';
+  document.getElementById('vl-badge').textContent=v.idx===1?'第一段影片（暫代畫面）':'第二段影片（暫代畫面）';
+  var el=document.getElementById('intro-video');
+  var vid=v.id;
+  el.onplaying=function(){if(videoShownId!==vid)return;videoHasFile=true;layer.classList.add('has-file');if(db)db.ref(SESSION_PATH).update({videoPlaying:vid});};
+  el.onended=function(){if(videoShownId!==vid)return;if(db)db.ref(SESSION_PATH).update({videoDone:vid});};
+  el.onerror=function(){if(videoShownId!==vid)return;videoHasFile=false;layer.classList.remove('has-file');};
+  if(v.src){el.src=v.src;el.play().catch(function(){});}
+}
+// ── 題目卡（暖場、搶答、辯論）──
+function renderQcard(s){
+  var q=s&&s.qcard;
+  var el=document.getElementById('qcard');
+  el.classList.toggle('hidden',!q);
+  if(!q)return;
+  document.getElementById('qcard-label').textContent=q.label||'';
+  document.getElementById('qcard-text').textContent=q.text||'';
+}
+// ── 搶答：倒數 3、2、1 → 連按 → 宣布誰搶到 ──
+function renderRace(s){
+  var r=s&&s.race;
+  var el=document.getElementById('race');
+  el.classList.toggle('hidden',!r);
+  if(!r)return;
+  var now=nowSrv(),big='',sub='';
+  if(r.state==='count'){
+    var n=Math.ceil((r.goAt-now)/1000);
+    big=n>0?String(n):'開始！';sub='倒數結束後，連按按鈕 '+r.need+' 下搶答';
+  }else if(r.state==='go'){
+    big='連按按鈕！';sub='先按滿 '+r.need+' 下的人先回答';
+  }else{
+    big=r.winner==='user'?'你搶到了！':'A-07 搶到了！';sub=r.winner==='user'?'請準備回答':'A-07 先回答，接著換你';
+  }
+  document.getElementById('race-big').textContent=big;
+  document.getElementById('race-sub').textContent=sub;
+  el.className='race'+(r.state==='done'?(r.winner==='user'?' win-user':' win-ai'):'');
+  var up=Math.min(1,(r.user||0)/r.need);
+  var ap=0;
+  if(r.state==='go'&&r.aiAt)ap=Math.min(1,Math.max(0,(now-r.goAt)/(r.aiAt-r.goAt)));
+  if(r.state==='done')ap=r.winner==='ai'?1:Math.min(1,Math.max(0,((r.doneAt||now)-r.goAt)/(r.aiAt-r.goAt)));
+  document.getElementById('race-bar-user').style.width=(up*100)+'%';
+  document.getElementById('race-bar-ai').style.width=(ap*100)+'%';
+  document.getElementById('race-count-user').textContent=(r.user||0)+' / '+r.need;
+}
+// ── 體驗者回答倒數 ──
+function renderAnswer(s){
+  var a=s&&s.answer;
+  var el=document.getElementById('answer-timer');
+  el.classList.toggle('hidden',!a);
+  if(!a)return;
+  var left=Math.max(0,Math.ceil((a.endsAt-nowSrv())/1000));
+  document.getElementById('at-sec').textContent=left;
+  document.getElementById('at-label').textContent=a.label||'輪到你回答';
+  document.getElementById('at-ring').style.setProperty('--p',Math.max(0,Math.min(1,(a.endsAt-nowSrv())/a.ms)));
+  el.classList.toggle('low',left<=3);
 }
 
 function tickTimer(){
   var el=document.getElementById('hud-timer');if(!el)return;
   var s=lastSession;
-  if(!s||!s.deadline||s.phase==='idle'||s.phase==='ready'){el.textContent='--:--';el.classList.remove('low');return;}
-  var ref=s.phase==='intro'?s.introEndsAt:s.deadline;
-  var left=Math.max(0,Math.ceil((ref-nowSrv())/1000));
-  if(s.phase==='ended'||s.phase==='receipt'||s.phase==='deal'||s.phase==='closing')left=Math.max(0,Math.ceil((s.deadline-nowSrv())/1000));
-  if(s.phase==='intro'&&!s.introEndsAt){el.textContent=Math.round(INTRO_MS/1000)+'s';el.classList.remove('low');}
-  else if(s.phase==='intro'){el.textContent=left+'s';el.classList.toggle('low',left<=5);}
-  else{el.textContent=Math.floor(left/60)+':'+('0'+(left%60)).slice(-2);el.classList.toggle('low',left<=30&&s.phase!=='ended');}
+  if(!s||!s.deadline||s.phase==='idle'||s.phase==='ready'){el.textContent='--:--';el.classList.remove('low');}
+  else{
+    var left=Math.max(0,Math.ceil((s.deadline-nowSrv())/1000));
+    if(s.phase==='ended'||s.phase==='receipt')left=0;
+    el.textContent=Math.floor(left/60)+':'+('0'+(left%60)).slice(-2);
+    el.classList.toggle('low',left<=30&&s.phase!=='ended'&&s.phase!=='receipt');
+  }
+  if(s&&s.answer)renderAnswer(s);
+  if(s&&s.race)renderRace(s);
+  if(s&&s.video&&localRoleIdx===IV&&!videoHasFile){
+    var p=Math.max(0,Math.min(1,(nowSrv()-s.video.startAt)/(s.video.endsAt-s.video.startAt)));
+    var bar=document.getElementById('vl-bar');if(bar)bar.style.width=(p*100)+'%';
+  }
 }
-setInterval(tickTimer,250);
+setInterval(tickTimer,100);
 
 // 輪到這台電腦的角色說話 → 念出來，念完回報 turnDone。
 // 主控電腦若發現另一台離線，會代念對方的台詞（方便一台電腦測試）。
@@ -2706,12 +2561,34 @@ function handleSpeaking(s){
     if(db)db.ref(SESSION_PATH).update({turnDone:t.id});
     renderSession(lastSession);
   }
-  elevenSpeak(t.text,v.name||'',v.rate||1.0,v.stability!=null?v.stability:0.5,v.similarity||0.75,done);
+  var go=function(){
+    if(playingTurnId!==t.id)return;
+    elevenSpeak(t.text,v.name||'',v.rate||1.0,v.stability!=null?v.stability:0.5,v.similarity||0.75,done,{pitch:v.pitch||1});
+  };
+  if(v.beep)playBeep().then(go);else go();
   // 保險：語音下載或播放卡住時，不讓整場面試停住
   sleep(9000+String(t.text).length*300).then(function(){
     if(reported||playingTurnId!==t.id)return;
     console.warn('[speak] 播放逾時，略過這句的語音',t.id);
     stopSpeaking();done();
+  });
+}
+// A-07 開口前的「嗶嗶」電子音
+var beepCtx=null;
+function playBeep(){
+  return new Promise(function(res){
+    try{
+      beepCtx=beepCtx||new (window.AudioContext||window.webkitAudioContext)();
+      if(beepCtx.state==='suspended')beepCtx.resume();
+      var t0=beepCtx.currentTime+0.02;
+      [0,0.16].forEach(function(dt,k){
+        var o=beepCtx.createOscillator(),g=beepCtx.createGain();
+        o.type='square';o.frequency.value=k?1760:1320;
+        g.gain.setValueAtTime(0.0001,t0+dt);g.gain.exponentialRampToValueAtTime(0.12,t0+dt+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t0+dt+0.11);
+        o.connect(g);g.connect(beepCtx.destination);o.start(t0+dt);o.stop(t0+dt+0.12);
+      });
+      setTimeout(res,380);
+    }catch(e){res();}
   });
 }
 
@@ -2721,15 +2598,20 @@ function stopSpeaking(){
   try{speechSynthesis.cancel();}catch(e){}
   var sw=document.getElementById('swave');if(sw)sw.classList.remove('on');
 }
+function flashButtonDot(){
+  var el=document.getElementById('btn-dot');if(!el)return;
+  el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');
+}
 
-window.__startIntro=function(){startIntro();};window.__endIntro=function(){if(H&&H.phase==='intro')H.introEndEarly=true;}; // 只給自動測試用（沒有鏡頭時）
-// ── 鏡頭：主控電腦偵測到體驗者面對鏡頭，就開始自我介紹 ──────
+window.__startIntro=function(){startInterview();}; // 只給自動測試用（沒有鏡頭時）
+window.__press=function(){buttonPress();};
+// ── 鏡頭：主控電腦偵測到體驗者面對鏡頭，就開始 ──────
 var faceHeldSince=null;
 function onFaceResults(results){
   if(!isHost()||!H||H.phase!=='ready')return;
   if(!getBothEyesVisibleFromFaceResults(results)){faceHeldSince=null;return;}
   if(!faceHeldSince)faceHeldSince=Date.now();
-  if(Date.now()-faceHeldSince>=FACE_HOLD_MS){faceHeldSince=null;startIntro();}
+  if(Date.now()-faceHeldSince>=FACE_HOLD_MS){faceHeldSince=null;startInterview();}
 }
 
 // ── 麥克風：開始面試後一直開著（主控電腦）─────────────────
@@ -2863,38 +2745,35 @@ function joinSpeech(a,b){
 }
 function handleFinalSpeech(tx){
   tx=String(tx||'').trim();if(!tx||!H)return;
-  if(H.phase==='intro'){SR.introText=joinSpeech(SR.introText,tx);srLog('自介',tx);return;}
-  if(H.phase==='open'){
-    var why=echoReason(tx);
-    if(why){console.log('[SR] 回音，略過：',tx,why);srLog('略過（'+why+'）',tx);return;}
-    SR.pending=joinSpeech(SR.pending,tx);
-    srLog('收到',tx);
-    return;
-  }
-  // round1（第一輪不插話）、deal、ended：不處理
+  // 全程沒有插話：只有輪到體驗者回答（倒數中）時說的話才算
+  if(!H.answerOpen){srLog('略過（不是回答時間）',tx);return;}
+  var why=echoReason(tx);
+  if(why){console.log('[SR] 回音，略過：',tx,why);srLog('略過（'+why+'）',tx);return;}
+  SR.pending=joinSpeech(SR.pending,tx);
+  srLog('收到',tx);
 }
-// 打字代替說話（麥克風有問題時的備案，按 T）
+// 打字代替說話（麥克風有問題時的備案，按 T）：送出後就當作回答完畢
 function hostInjectUserText(text){
   text=String(text||'').trim();if(!text||!H)return;
-  if(H.phase==='intro'){SR.introText+=(SR.introText?'，':'')+text;H.introEndEarly=true;return;}
-  if(H.phase==='open'){SR.pending+=(SR.pending?'，':'')+text;SR.lastActivity=Date.now()-USER_SILENCE_MS-1;return;}
-  showNotif(H.phase==='round1'?'第一輪請先聆聽，等兩位說完再補充':'現在不能說話');
+  if(H.answerOpen){SR.pending=joinSpeech(SR.pending,text);SR.interim='';H.answerSkip=true;return;}
+  showNotif('現在不是你回答的時間');
 }
 
 // ── 鍵盤（主控電腦）─────────────────────────────────────
+// 實體大按鈕（Leonardo／Micro 版）會送出「空白鍵」，所以空白鍵＝按鈕
 document.addEventListener('keydown',function(e){
   if(!activeChar||localRoleIdx===null||!isHost())return;
   var tag=(e.target&&e.target.tagName)||'';
   if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
   if(document.getElementById('screen-chat').classList.contains('hidden'))return;
   var k=e.key;
+  if(k===' '||k==='Spacebar'){e.preventDefault();if(!e.repeat)buttonPress();return;}
   var card=cardByKey(k);
   if(card){hostPlaceCard(card);return;}
   if(k==='0'){hostRemoveCard();return;}
-  if(k==='a'||k==='A'){hostHammer(0);return;}
-  if(k==='b'||k==='B'){hostHammer(1);return;}
   if(k==='r'||k==='R'){hostReset('reset');return;}
   if(k==='h'||k==='H'){document.getElementById('key-legend').classList.toggle('on');return;}
+  if(e.shiftKey&&(k==='d'||k==='D')){connectButtonSerial();return;}
   if(k==='d'||k==='D'){micDebugOn=!micDebugOn;renderMicDebug();return;}
   if(k==='t'||k==='T'){
     e.preventDefault();
@@ -2911,63 +2790,57 @@ var RECEIPT_SHOW_MS=60000;     // 收據顯示多久後自動重新開始
 var RECEIPT_SCROLL_DELAY=2500; // 收據出現後停幾秒才開始往下捲
 var RECEIPT_SCROLL_MS=42000;   // 從頂端捲到底部花多久（剩下的時間停在底部）
 var RECEIPT_SIDE_MARGIN=0.10;  // 左右黑邊各占螢幕寬度的比例
-var PASS_LINE=3;               // 及格線（分）
-var PER_POINT=1000;            // 超過及格線後每分加價
-var ADMIT_AVG=3.5,ADMIT_MAX=6; // 收據上印的錄取條件
+// 錄取評判標準（第五組 PDF 的 6 項）。a07：AI 應徵者 A-07 的固定分數（每場隨機 ±A07_JITTER）
 var DIMS=[
-  {radar:'專業技能',label:'專業技能',hint:'和這個職位直接相關的專業能力、工具、作品'},
-  {radar:'產業經驗',label:'產業與相關經驗',hint:'實際工作、專案、實習或相關產業的經歷'},
-  {radar:'軟實力',label:'軟實力與溝通協作',hint:'溝通、表達、團隊合作、與人協調'},
-  {radar:'抗壓解題',label:'問題解決與抗壓性',hint:'遇到困難、壓力、突發狀況時怎麼處理'},
-  {radar:'文化契合',label:'文化與價值觀契合',hint:'熱忱、學習意願、價值觀、對工作的態度'}
+  {radar:'創造力',label:'創造力 Creativity',hint:'能否提出不同於既有資料、常見解法的想法',a07:55},
+  {radar:'認知儲備',label:'認知儲備',hint:'對相關職業的工作是否具備一定的認知，且能應對任何跟該職業相關的基本問題',a07:92},
+  {radar:'同理與理解',label:'同理與理解 Empathy',hint:'能否理解不同立場的人，以及他們真正的需求',a07:40},
+  {radar:'價值判斷',label:'價值與情境判斷',hint:'能否在效率、利益、公平、道德之間做出取捨，以及能否理解問題背後的背景，而非只根據表面資訊做決定',a07:44},
+  {radar:'應變能力',label:'應變能力 Adaptability',hint:'當原本的計畫突然失效，能否快速調整',a07:80},
+  {radar:'批判與反思',label:'批判與反思 Critical Thinking',hint:'能否質疑 AI 的答案，發現它的盲點，並提出有根據的反駁',a07:50}
 ];
-// 面向權重：同樣多 1 分，在這個職缺值多少錢（1＝標準）。順序同 DIMS
-var DIM_WEIGHTS={
-  '1':[1.2,0.8,1.0,0.8,0.8], // 平面設計師
-  '2':[1.2,0.8,0.8,1.0,0.8], // 動畫師
-  '3':[1.2,1.0,0.8,1.0,0.8], // 網頁設計師
-  '4':[1.0,1.2,1.2,0.8,1.0], // 品牌策略與定位設計
-  '5':[1.2,0.8,1.0,1.0,0.8]  // 遊戲設計師
-};
+var A07_JITTER=3;
 var RECEIPT_PATH='receipts';
 
 function pad2(n){return ('0'+n).slice(-2);}
-function fmtScore(n){n=Math.round(Number(n||0)*10)/10;return (n%1===0)?String(n):n.toFixed(1);}
-function fmtNTs(n){return 'NT$ '+Number(n).toLocaleString('en-US');}
-function roleShort(i){var t=getRole(i).title||'';var m=t.match(/（([^）]+)）/);return getRole(i).name+'（'+(m?m[1]:t)+'）';}
+function fmtScore(n){return String(Math.round(Number(n||0)));}
 
 function userLines(){
   return H.transcript.filter(function(t){return t.who==='user'&&t.text&&!/^（/.test(t.text);}).map(function(t){return t.text;});
 }
 
-// 請 AI 依體驗者說過的話，替五個面向打分、挑出原話、列出關鍵字
-async function scoreDims(card,lines){
-  var empty=DIMS.map(function(){return {score:1,quotes:[],keywords:[]};});
+// 請 AI 依整場對話（只看體驗者說的話），替六項能力評分、挑出原話、列出關鍵字，並寫一句面試官評語
+async function scoreDims(card,transcript,lines){
+  var empty={dims:DIMS.map(function(){return {score:10,quotes:[],keywords:[]};}),comment:'沉默不是答案。下次，記得開口。'};
   if(!lines.length||!workerReady())return empty;
-  var all=lines.join('\n');
+  var convo=transcript.map(function(t){return whoName(t.who)+'：'+t.text;}).join('\n');
   var body=JSON.stringify({
     model:OPENAI_MODEL,
     input:[
       {role:'developer',content:[{type:'input_text',text:[
-        '你是人才評估系統。體驗者剛剛應徵「'+card.title+'」，下面是他在面試中說過的所有話。請只根據他說的內容，替五個面向評分。',
+        '你是 NEXT HIRE 甄選中心的人才評估系統。體驗者（人類）剛剛應徵「'+card.title+'」，和 AI 應徵者 A-07 同場面試。下面是整場對話。請只根據「體驗者」說的話，替六項能力評分。',
         DIMS.map(function(d,k){return (k+1)+'. '+d.label+'：'+d.hint;}).join('\n'),
         '規則：',
-        '- score：1～10 分，可以有 0.5。完全沒提到這個面向就給 1 分。提到但很籠統給 2～4 分；有具體事例給 5～7 分；有具體成果、數字或很有說服力給 8～10 分。',
+        '- score：0～100 的整數。完全沒有表現出這項能力給 10 分；有提到但很籠統給 30～50 分；具體、合理、符合這份工作給 55～75 分；有創意、有人味、能看見人的需求或有根據地反駁 AI，給 80～95 分。',
         '- quotes：最多 2 句，必須是體驗者原話中的一小段（逐字照抄，不要改字、不要加字），每段 4～20 個字。沒有就給空陣列。',
-        '- keywords：最多 5 個，2～4 個字的能力關鍵字（例如：熱忱、學習、責任、溝通）。沒提到就給空陣列。',
-        '- dims 陣列順序必須和上面五個面向相同，共 5 個。',
+        '- keywords：最多 4 個，2～4 個字的能力關鍵字。沒有表現就給空陣列。',
+        '- dims 陣列順序必須和上面六項相同，共 6 個。',
+        '- comment：用面試官的口吻（嚴肅、冷面幽默、毒舌但公平）給體驗者一句總評，可以引用他說過的話，30 字以內，不要說錄取與否。',
         '- 一律使用台灣繁體中文。'
       ].join('\n')}]},
-      {role:'user',content:[{type:'input_text',text:all}]}
+      {role:'user',content:[{type:'input_text',text:convo}]}
     ],
-    text:{format:{type:'json_schema',name:'pricetory_receipt',strict:true,schema:{
+    text:{format:{type:'json_schema',name:'nexthire_receipt',strict:true,schema:{
       type:'object',additionalProperties:false,
-      properties:{dims:{type:'array',items:{type:'object',additionalProperties:false,
-        properties:{score:{type:'number'},quotes:{type:'array',items:{type:'string'}},keywords:{type:'array',items:{type:'string'}}},
-        required:['score','quotes','keywords']}}},
-      required:['dims']
+      properties:{
+        dims:{type:'array',items:{type:'object',additionalProperties:false,
+          properties:{score:{type:'integer'},quotes:{type:'array',items:{type:'string'}},keywords:{type:'array',items:{type:'string'}}},
+          required:['score','quotes','keywords']}},
+        comment:{type:'string'}
+      },
+      required:['dims','comment']
     }}},
-    temperature:0.2,max_output_tokens:900
+    temperature:0.2,max_output_tokens:1000
   });
   for(var attempt=1;attempt<=2;attempt++){
     try{
@@ -2976,17 +2849,18 @@ async function scoreDims(card,lines){
       if(!resp.ok)throw new Error('HTTP '+resp.status);
       var parsed=JSON.parse(extractOpenAIText(await resp.json()));
       var squash=function(s){return String(s||'').replace(/[\s，。！？、,.!?「」"']/g,'');};
-      var flat=squash(all);
-      return DIMS.map(function(d,k){
+      var flat=squash(lines.join('\n'));
+      var dims=DIMS.map(function(d,k){
         var x=(parsed.dims||[])[k]||{};
-        var sc=Math.max(1,Math.min(10,Math.round(Number(x.score||1)*2)/2));
+        var sc=Math.max(0,Math.min(100,Math.round(Number(x.score||10))));
         // 只留真的出現在體驗者原話裡的句子
         var q=(x.quotes||[]).map(function(s){return toTaiwanTerms(String(s).trim().replace(/^[「"']|[」"']$/g,'').replace(/[，。！？,.!?]+$/,''));})
           .filter(function(s){return s.length>=2&&flat.indexOf(squash(s))>=0;}).slice(0,2);
-        var kw=(x.keywords||[]).map(function(s){return toTaiwanTerms(String(s).trim());}).filter(function(s){return s&&s.length<=6;}).slice(0,5);
-        if(sc<=1){q=[];kw=[];}
+        var kw=(x.keywords||[]).map(function(s){return toTaiwanTerms(String(s).trim());}).filter(function(s){return s&&s.length<=6;}).slice(0,4);
+        if(sc<=10){q=[];kw=[];}
         return {score:sc,quotes:q,keywords:kw};
       });
+      return {dims:dims,comment:trimLine(toTaiwanTerms(String(parsed.comment||'').trim().replace(/^["「]|["」]$/g,'')),40)||'今天的表現，我都記下了。'};
     }catch(e){
       console.warn('[receipt] 評分失敗',attempt,e.message);
       if(attempt<2)await sleep(1500);
@@ -2997,42 +2871,35 @@ async function scoreDims(card,lines){
 
 async function buildReceipt(snapshot){
   var card=snapshot.card;
-  var dims=await scoreDims(card,snapshot.lines);
-  var w=DIM_WEIGHTS[card.key]||[1,1,1,1,1];
-  var subtotal=0,sum=0,max=0;
-  dims.forEach(function(d,k){
-    d.weight=w[k];
-    d.bonus=d.score>PASS_LINE?Math.round((d.score-PASS_LINE)*PER_POINT*w[k]/100)*100:0;
-    subtotal+=d.bonus;sum+=d.score;max=Math.max(max,d.score);
+  var sc=await scoreDims(card,snapshot.transcript,snapshot.lines);
+  var youTotal=0,aiTotal=0;
+  var dims=DIMS.map(function(d,k){
+    var you=sc.dims[k].score;
+    var ai=Math.max(0,Math.min(100,d.a07+Math.round((Math.random()*2-1)*A07_JITTER)));
+    youTotal+=you;aiTotal+=ai;
+    return {you:you,a07:ai,quotes:sc.dims[k].quotes,keywords:sc.dims[k].keywords};
   });
-  var avg=Math.round(sum/DIMS.length*10)/10;
-  var deal=snapshot.deal;
   var at=new Date(snapshot.at);
-  var r={
+  return {
+    v:'nh1',
     id:String(at.getFullYear()).slice(2)+pad2(at.getMonth()+1)+pad2(at.getDate())+'-'+String(Math.floor(Math.random()*900)+100),
     at:snapshot.at,
     title:card.title,
-    hired:!!deal,
-    base:card.min,
     dims:dims,
-    subtotal:subtotal,
-    avg:avg,max:max,
-    final:deal?deal.amount:0,
-    winner:deal?roleShort(deal.with):'',
-    anyOffer:snapshot.anyOffer
+    youTotal:youTotal,a07Total:aiTotal,
+    hired:youTotal>aiTotal,
+    comment:sc.comment,
+    timeout:snapshot.reason==='timeout'
   };
-  var first=deal?(r.winner+'以 '+fmtNTs(r.final)+' 得標。'):(r.anyOffer?'時間到，沒有敲槌成交。':'沒有公司出價。');
-  r.explain=first+'五項平均 '+fmtScore(avg)+' 分，'+(avg>=ADMIT_AVG?'達到':'未達')+'門檻 '+ADMIT_AVG+' 分。';
-  return r;
 }
 
-// 面試結束時呼叫（成交或時間到）：先在背景評分，台詞講完、評分好了就顯示收據
+// 面試結束時呼叫：先在背景評分，結語講完、評分好了就顯示收據
 function startReceipt(){
   if(!H||H.receiptPromise)return;
-  var snap={card:H.card,lines:userLines(),deal:H.deal?{with:H.deal.with,amount:H.deal.amount}:null,
-    anyOffer:!!(H.offers[0]||H.offers[1]),at:Date.now()};
+  var snap={card:H.card,transcript:H.transcript.slice(),lines:userLines(),reason:H.endReason,at:Date.now()};
   H.receiptPromise=buildReceipt(snap).catch(function(e){console.warn('[receipt]',e);return null;});
 }
+
 async function showReceiptWhenReady(runId){
   if(!H||H.id!==runId)return;
   startReceipt();
@@ -3091,21 +2958,26 @@ function qrSvg(text){
   return '<svg viewBox="-2 -2 '+(n+4)+' '+(n+4)+'" shape-rendering="crispEdges"><rect x="-2" y="-2" width="'+(n+4)+'" height="'+(n+4)+'" fill="#fff"/><path d="'+p+'" fill="#111"/></svg>';
 }
 function radarSvg(dims){
-  var cx=200,cy=190,R=125,N=5,ang=function(k){return -Math.PI/2+k*2*Math.PI/N;};
+  var N=DIMS.length,cx=200,cy=195,R=125,ang=function(k){return -Math.PI/2+k*2*Math.PI/N;};
   var pt=function(k,r){return [cx+r*Math.cos(ang(k)),cy+r*Math.sin(ang(k))];};
-  var s='<svg viewBox="-45 0 490 390" class="rc-radar">';
+  var s='<svg viewBox="-60 0 520 410" class="rc-radar">';
+  var idx=[];for(var i=0;i<N;i++)idx.push(i);
   for(var ring=1;ring<=5;ring++){
-    s+='<polygon points="'+[0,1,2,3,4].map(function(k){return pt(k,R*ring/5).join(',');}).join(' ')+'" fill="none" stroke="#c9c9c9" stroke-width="1.2"/>';
+    s+='<polygon points="'+idx.map(function(k){return pt(k,R*ring/5).join(',');}).join(' ')+'" fill="none" stroke="#c9c9c9" stroke-width="1.2"/>';
   }
-  for(var k=0;k<N;k++){var e=pt(k,R);s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+e[0]+'" y2="'+e[1]+'" stroke="#c9c9c9" stroke-width="1.2"/>';}
-  var pts=dims.map(function(d,k){return pt(k,R*d.score/10);});
-  s+='<polygon points="'+pts.map(function(p){return p.join(',');}).join(' ')+'" fill="rgba(0,0,0,.22)" stroke="#111" stroke-width="2.5"/>';
-  pts.forEach(function(p){s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="5.5" fill="#111"/>';});
-  var lab=[[cx,cy-R-38,'middle'],[cx+R+42,cy-R*0.31-14,'middle'],[cx+R*0.59+28,cy+R*0.81+22,'middle'],[cx-R*0.59-28,cy+R*0.81+22,'middle'],[cx-R-42,cy-R*0.31-14,'middle']];
+  idx.forEach(function(k){var e=pt(k,R);s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+e[0]+'" y2="'+e[1]+'" stroke="#c9c9c9" stroke-width="1.2"/>';});
+  // A-07：虛線、不填色
+  var ap=dims.map(function(d,k){return pt(k,R*d.a07/100);});
+  s+='<polygon points="'+ap.map(function(p){return p.join(',');}).join(' ')+'" fill="none" stroke="#777" stroke-width="2" stroke-dasharray="6 5"/>';
+  // 你：實線、灰色填色
+  var yp=dims.map(function(d,k){return pt(k,R*Math.max(d.you,2)/100);});
+  s+='<polygon points="'+yp.map(function(p){return p.join(',');}).join(' ')+'" fill="rgba(0,0,0,.22)" stroke="#111" stroke-width="2.5"/>';
+  yp.forEach(function(p){s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="5.5" fill="#111"/>';});
   dims.forEach(function(d,k){
-    var L=lab[k];
-    s+='<text x="'+L[0]+'" y="'+L[1]+'" text-anchor="'+L[2]+'" class="rc-rl">'+DIMS[k].radar+'</text>';
-    s+='<text x="'+L[0]+'" y="'+(L[1]+22)+'" text-anchor="'+L[2]+'" class="rc-rv">'+fmtScore(d.score)+'</text>';
+    var L=pt(k,R+40);
+    var y=L[1]+(k===0?-8:(Math.abs(L[1]-cy)<20?-6:0));
+    s+='<text x="'+L[0]+'" y="'+y+'" text-anchor="middle" class="rc-rl">'+DIMS[k].radar+'</text>';
+    s+='<text x="'+L[0]+'" y="'+(y+21)+'" text-anchor="middle" class="rc-rv">'+fmtScore(d.you)+' / '+fmtScore(d.a07)+'</text>';
   });
   return s+'</svg>';
 }
@@ -3114,29 +2986,32 @@ function receiptHtml(r){
   var d=new Date(r.at);
   var dt=d.getFullYear()+'/'+pad2(d.getMonth()+1)+'/'+pad2(d.getDate())+' '+pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds());
   var row=function(k,v,cls){return '<div class="rc-row'+(cls?' '+cls:'')+'"><span class="rc-k">'+k+'</span><span class="rc-dots"></span><span class="rc-v">'+v+'</span></div>';};
-  var h='<div class="rc-head"><div class="rc-title">衡評述值</div><div class="rc-en">PRICETORY</div><div class="rc-sub">人才拍賣收據</div></div>';
+  var h='<div class="rc-head"><div class="rc-title">衡評述值</div><div class="rc-en">PRICETORY</div><div class="rc-sub">人才能力分析表</div></div>';
   h+='<div class="rc-hr"></div>';
-  h+=row('單號',esc(r.id),'mono')+row('日期 / 時間',dt,'mono')+row('應徵職位',esc(r.title||'（未填寫）'))+row('評選結果',r.hired?'錄用':'不錄用');
-  h+='<div class="rc-hr"></div>';
-  h+=row('起標價（底薪）',fmtNTs(r.base),'mono bold');
+  h+=row('單號',esc(r.id),'mono')+row('日期 / 時間',dt,'mono')+row('應徵職位',esc(r.title||'（未填寫）'))+row('甄選單位','NEXT HIRE 甄選中心')+row('同場競爭','A-07（AI 應徵者）')+row('評選結果',r.hired?'錄取':'未錄取');
   h+='<div class="rc-hr"></div>';
   h+='<div class="rc-sec">— 能力雷達圖 —</div>'+radarSvg(r.dims);
+  h+='<div class="rc-legend"><span class="lg you"></span>你　<span class="lg ai"></span>A-07（AI）</div>';
   h+='<div class="rc-hr"></div>';
-  h+='<div class="rc-sec left">加價明細　/　你的職能</div>';
+  h+='<div class="rc-sec left">能力明細　/　你的表現</div>';
   r.dims.forEach(function(x,k){
-    h+=row(DIMS[k].label+'<span class="rc-sc">（'+fmtScore(x.score)+'分）</span>',x.bonus?'+'+fmtNTs(x.bonus):'不加價','item');
+    h+=row(esc(DIMS[k].label),'你 '+fmtScore(x.you)+'｜A-07 '+fmtScore(x.a07),'item');
     if(x.quotes&&x.quotes.length){x.quotes.forEach(function(q){h+='<div class="rc-quote">你說：「'+esc(q)+'」</div>';});}
     else h+='<div class="rc-quote">未提及相關能力</div>';
     if(x.keywords&&x.keywords.length)h+='<div class="rc-kw">能力關鍵字：'+x.keywords.map(esc).join('、')+'</div>';
   });
-  h+='<div class="rc-note">及格線 '+PASS_LINE+' 分，超過後每分加價 '+fmtNTs(PER_POINT)+' × 面向權重</div>';
+  h+='<div class="rc-note">每項 0～100 分。錄取標準：六項能力總分高於 AI 應徵者 A-07。</div>';
   h+='<div class="rc-hr"></div>';
-  h+=row('加價小計','+'+fmtNTs(r.subtotal),'mono bold');
-  h+=row('最終月薪',r.hired?fmtNTs(r.final):'未成交','final');
+  h+=row('你的總分',fmtScore(r.youTotal)+' / '+(DIMS.length*100),'mono bold');
+  h+=row('A-07 總分',fmtScore(r.a07Total)+' / '+(DIMS.length*100),'mono bold');
   h+='<div class="rc-hr"></div>';
-  h+='<div class="rc-k2">得標公司</div><div class="rc-winner">'+(r.hired?esc(r.winner):'無（流標）')+'</div>';
-  h+='<div class="rc-explain">'+esc(r.explain)+'<br>錄取條件：五項平均 ≥ '+ADMIT_AVG+' 分，且最高單項 ≥ '+ADMIT_MAX+' 分（你的平均：'+fmtScore(r.avg)+' 分）</div>';
-  h+='<div class="rc-stamp'+(r.hired?' ok':'')+'">'+(r.hired?'錄用':'不錄用')+'</div>';
+  h+='<div class="rc-k2">面試官評語</div><div class="rc-comment">「'+esc(r.comment||'')+'」</div>';
+  h+='<div class="rc-hr"></div>';
+  h+='<div class="rc-k2">本次錄取</div><div class="rc-winner">'+(r.hired?'你':'A-07（AI 應徵者）')+'</div>';
+  h+='<div class="rc-explain">'+(r.hired?
+      '你的總分 '+fmtScore(r.youTotal)+' 分，高於 A-07 的 '+fmtScore(r.a07Total)+' 分。這次，AI 給不了的答案，你給了。':
+      '你的總分 '+fmtScore(r.youTotal)+' 分，A-07 為 '+fmtScore(r.a07Total)+' 分。<br>A-07：「謝謝。我會以 0.003 秒的速度開始上班。」')+'</div>';
+  h+='<div class="rc-stamp'+(r.hired?' ok':'')+'">'+(r.hired?'錄取':'未錄取')+'</div>';
   h+='<div class="rc-hr"></div>';
   h+='<div class="rc-sec">— 電子收據 —</div><div class="rc-qr">'+qrSvg(receiptUrl(r.id))+'</div><div class="rc-qrcap">掃描 QR Code 取得收據文字檔</div>';
   h+='<div class="rc-thanks">謝謝惠顧　你的價值，不只一個數字</div>';
@@ -3208,18 +3083,29 @@ var receiptManualY=null,receiptWheel=null;
   },{passive:false});
 })();
 
-// ── Arduino（Web Serial）：RFID 讀卡（TAG / TAG_OFF）與敲槌（HIT）──
-// 第一次使用：在主控電腦的系統設定頁按「連接 Arduino」，選 RFID 讀卡機（之後敲槌按鈕也一樣再選一次）。
-// 選過一次後，Chrome 會記住；重新整理頁面或 Arduino 重新插拔都會自動重新連上。
+// ── Arduino（Web Serial）：RFID 讀卡（TAG / TAG_OFF，115200）與實體大按鈕（P，9600）──
+// RFID：系統設定頁按「連接 Arduino（RFID）」選讀卡機。
+// 大按鈕：Leonardo／Micro 會直接送空白鍵，不用設定；Uno／Nano 版在面試畫面按 Shift + D 選按鈕的連接埠。
+// 選過一次後，Chrome 會記住；重新整理頁面或重新插 USB 都會自動用對的速度連回。
 var serialPorts=[];
+var SERIAL_BAUD_KEY='pt_serial_baud';
+function portKey(p){var i=(p&&p.getInfo)?p.getInfo():{};return (i.usbVendorId||0)+':'+(i.usbProductId||0);}
+function baudMap(){try{return JSON.parse(gk(SERIAL_BAUD_KEY)||'{}');}catch(e){return {};}}
+function rememberBaud(p,b){var m=baudMap();m[portKey(p)]=b;sk(SERIAL_BAUD_KEY,JSON.stringify(m));}
 async function connectSerial(){
   if(!('serial' in navigator)){showNotif('這個瀏覽器不支援 Web Serial，請用 Chrome 或 Edge');return;}
-  try{var port=await navigator.serial.requestPort();await openSerialPort(port);}
+  try{var port=await navigator.serial.requestPort();rememberBaud(port,115200);await openSerialPort(port,115200);showNotif('RFID 讀卡機已連接');}
   catch(e){if(e.name!=='NotFoundError')showNotif('連接失敗：'+e.message);}
 }
-async function openSerialPort(port){
+async function connectButtonSerial(){
+  if(!('serial' in navigator)){showNotif('這個瀏覽器不支援 Web Serial，請用 Chrome 或 Edge');return;}
+  try{var port=await navigator.serial.requestPort();rememberBaud(port,9600);await openSerialPort(port,9600);showNotif('按鈕已連接（序列埠版）');}
+  catch(e){if(e.name!=='NotFoundError')showNotif('連接失敗：'+e.message);}
+}
+async function openSerialPort(port,baud){
   if(serialPorts.indexOf(port)>=0)return;
-  await port.open({baudRate:115200});
+  baud=baud||baudMap()[portKey(port)]||115200;
+  await port.open({baudRate:baud});
   serialPorts.push(port);
   updateSerialStatus();
   var reader=port.readable.pipeThrough(new TextDecoderStream()).getReader();
@@ -3246,9 +3132,11 @@ function updateSerialStatus(){
 }
 function handleSerialLine(line){
   if(!line||/^(DBG|INFO)/.test(line))return;
-  console.log('[Serial]',line);
-  if(line==='READY')return;
+  if(line==='READY'){console.log('[Serial] READY');return;}
   if(!isHost()||!activeChar)return;
+  // 大按鈕：每按一下送一行 P（舊的兩顆／一顆按鈕程式送 PICK_A、PICK_B、HIT 也都當成按一下）
+  if(line==='P'||line==='PICK_A'||line==='PICK_B'||line==='HIT'||line==='HIT_A'||line==='HIT_B'){buttonPress();return;}
+  console.log('[Serial]',line);
   if(line.indexOf('TAG_OFF:')===0){
     var off=line.slice(8).trim().toUpperCase();
     if(H&&H.card&&H.card.uid&&off&&H.card.uid!==off)return; // 拿起的不是現在這張卡
@@ -3259,10 +3147,6 @@ function handleSerialLine(line){
     if(card)hostPlaceCard(card);else showNotif('未登記的卡號：'+line.slice(4));
     return;
   }
-  // 成交按鈕（兩顆）：A 按鈕＝和顧承淵成交、B 按鈕＝和程以墨成交（和鍵盤 A／B 完全相同）
-  if(line==='PICK_A'||line==='HIT_A'){hostHammer(0);return;}
-  if(line==='PICK_B'||line==='HIT_B'){hostHammer(1);return;}
-  if(line==='HIT'){showNotif('請按 A 或 B 按鈕選擇成交對象');}
 }
 if('serial' in navigator){
   navigator.serial.getPorts().then(function(ports){ports.forEach(function(p){openSerialPort(p).catch(function(){});});});

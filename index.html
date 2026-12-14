@@ -2114,6 +2114,7 @@ async function runRace(runId){
 async function stageQuiz(runId){
   H.phase='quiz';H.section='搶答環節';
   var qs=pickN(QUIZ_BANK[H.card.key]||QUIZ_BANK['1'],QUIZ_ROUNDS);
+  H.askedQuiz=qs.slice();
   await say(runId,IV,'接下來是搶答，共 '+QUIZ_ROUNDS+' 題。倒數結束後，連按按鈕 '+RACE_PRESSES+' 下搶答。','quiz_intro');
   for(var r=0;r<qs.length;r++){
     var q=qs[r];
@@ -2151,6 +2152,8 @@ async function stageDebate(runId){
   H.phase='debate';H.section='辯論環節';
   think(IV);
   var scen=await (H.pre.scenario||gen(IV,taskIvScenario()));
+  // 情境題只留最後一個問句（避免「……怎麼平衡？你們會怎麼做？」兩個問題）
+  scen=scen.replace(/[？?](?=.*你們會怎麼做)/g,'，').replace(/，\s*你們會怎麼做/,'，你們會怎麼做');
   H.qcard={label:'辯論題',text:scen};
   var pSol=gen(A07,taskA07Debate(scen));
   await say(runId,IV,'最後是辯論題。'+scen,'debate_q');
@@ -2230,15 +2233,15 @@ function transcriptText(n){
 function userSaid(u){return u?q2(u):'（體驗者在時間內沒有說話）';}
 
 function taskIvReply(u,topic,goal){
-  return {kind:'reply',max:40,fallback:u?'reply':'silent',
-    text:'體驗者剛剛回答了'+topic+'。\n體驗者說：'+userSaid(u)+'\n請用一句話回應（25 字以內最好，最多 40 字）：'+goal+'。'+
+  return {kind:'reply',max:32,fallback:u?'reply':'silent',
+    text:'體驗者剛剛回答了'+topic+'。\n體驗者說：'+userSaid(u)+'\n請用很短的話回應（最多兩個短句，合計 30 字以內）：'+goal+'。引用他的話時只引用 3～8 個字，不要整句照抄；不要解釋、不要條列優點，像真人面試官一樣簡短有力。'+
       (u?'要直接引用他說的一小段話。':'他沒有說話，請用冷面幽默點出「沉默不是答案」之類的意思。')+'不要問新問題。'};
 }
 function taskIvScenario(){
-  return {kind:'scenario',max:70,fallback:'scenario',
+  return {kind:'scenario',max:75,fallback:'scenario',
     text:'現在要進入辯論環節。請出一題和「'+H.card.title+'」這份工作有關的職場情境題，讓 A-07 和體驗者各自提出解決方案。'+
       '情境要具體、有兩難（例如效率和人情、規定和彈性之間的取捨），可以參考體驗者前面回答中提到的內容，讓題目跟他有關。'+
-      '不要和搶答題重複。只要說出情境和問題本身（例如「如果……，你們會怎麼做？」），40～70 字，以問句結尾。'};
+      '情境不能和這場已經問過的搶答題相同或相似（已問過：'+(H.askedQuiz||[]).join('／')+'）。只要說出情境本身，40～60 字，最後用「你們會怎麼做？」結尾，前面不要再有其他問句。'};
 }
 function taskIvFollowup(scen,sol,u){
   return {kind:'followup',max:45,fallback:'followup',
@@ -2246,9 +2249,9 @@ function taskIvFollowup(scen,sol,u){
       '請根據體驗者的回應追問一題（例如他的方案遇到困難時怎麼辦、或要他說得更具體）。'+(u?'可以先用很短的一句引用他的話。':'他剛剛沒有說話，追問時讓他再試一次。')+'以問句結尾，45 字以內。'};
 }
 function taskIvClosing(timeout){
-  return {kind:'closing',max:35,fallback:'closing',
-    text:'面試'+(timeout?'時間到了，':'')+'要結束了。請用符合你人格的一句話，給體驗者一個簡短回饋（可以引用他說過的一句話）。'+
-      '不能透露錄取結果或分數，也不要說「結果會再通知」（系統會自己接）。25 字以內。'};
+  return {kind:'closing',max:28,fallback:'closing',
+    text:'面試'+(timeout?'時間到了，':'')+'要結束了。請用符合你人格的一句話，給體驗者一個簡短回饋（可以引用他說過的 3～8 個字）。'+
+      '不能透露錄取結果或分數，也不要說「結果會再通知」（系統會自己接）。20 字以內。'};
 }
 function taskA07Motive(){
   return {kind:'motive',max:50,fallback:'motive',

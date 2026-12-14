@@ -316,6 +316,12 @@ input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;hei
     RFID 讀卡機：按下面的按鈕選它的連接埠。大按鈕：Leonardo／Micro 版插上就能用（會送出空白鍵）；Uno／Nano 版按下面第二個按鈕（或在面試畫面按 Shift + D）選它的連接埠。沒有接硬體時，用鍵盤操作即可。
     <div><button class="prev-btn" onclick="connectSerial()">🔌 連接 Arduino（RFID）</button> <button class="prev-btn" onclick="connectButtonSerial()">🔘 連接按鈕（序列埠版）</button> <span id="serial-status">未連接</span></div>
   </div>
+  <div class="sec-title" style="margin-top:18px;">出單機（接在副電腦 A-07）</div>
+  <div class="card" style="font-size:11px;line-height:1.8;color:#888;">
+    在接出單機的那台電腦選紙寬，收據出現時就會自動列印。Chrome 要用 <b>--kiosk-printing</b> 參數開啟，並把出單機設為預設印表機，才會直接列印、不跳出列印視窗。
+    <div><select id="print-mode" onchange="setPrintMode(this.value)" style="background:#111;color:#ddd;border:1px solid #333;padding:4px 8px;"><option value="">這台不列印</option><option value="58">自動列印（58mm 紙）</option><option value="80">自動列印（80mm 紙）</option></select>
+    <button class="prev-btn" onclick="testPrint()">🖨 測試列印</button></div>
+  </div>
 </div>
 </div>
 
@@ -384,7 +390,7 @@ input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;hei
 
       <div class="hud-center hidden" id="hud-center"><div class="hud-center-box"><div class="hud-center-title" id="hud-center-title"></div><div class="hud-center-sub" id="hud-center-sub"></div></div></div>
       <div class="key-legend" id="key-legend">1–5 放卡 · 0 拿卡 · 空白鍵＝按鈕 · Shift+D 連接按鈕（序列埠版） · T 打字代替說話 · R 重置 · D 收音診斷 · H 隱藏說明</div>
-      <div class="key-tip" id="key-tip">H：按鍵說明　D：收音診斷</div>
+      <div class="key-tip" id="key-tip">H：按鍵說明</div>
       <pre class="mic-debug" id="mic-debug"></pre>
       <button class="chat-back-float" onclick="goBack()">← 返回</button>
     </div>
@@ -1056,7 +1062,7 @@ var WORKER_BASE='https://infection-echo-proxy.cytan0419.workers.dev';
 var SESSION_PATH='infectionSession';
 
 // ── 流程時間設定（毫秒）────────────────────────────────
-var TOTAL_MS=360000;          // 整場上限 6 分鐘（從鏡頭偵測到體驗者、開始播影片起算）
+var TOTAL_MS=420000;          // 整場上限 7 分鐘（從鏡頭偵測到體驗者、開始播影片起算）
 var VIDEO1_MS=30000;          // 第一段影片：公司介紹（沒有影片檔時，用暫代畫面播這麼久）
 var VIDEO2_MS=20000;          // 第二段影片：職業介紹＋按鈕功能
 var VIDEO1_SRC='assets/intro/company.mp4';          // 之後放上影片檔就會自動改播影片
@@ -1789,6 +1795,7 @@ function fillSetupPanel(i,r){
   var bp=document.getElementById('c-beep-'+i);if(bp)bp.checked=!!v.beep;
 }
 function fillSetupPanels(){
+  var pm=document.getElementById('print-mode');if(pm)pm.value=getPrintMode()||'';
   for(var i=0;i<2;i++){
     var c=charsData['node'+i];
     var published=!!(c&&c.schema===ROLE_SCHEMA);
@@ -1849,8 +1856,9 @@ function enterRole(idx){
   setChatBackground(idx);setBubbleText('','empty');
   showScreen('screen-chat');init3DForRole(idx);set3DState('idle');preloadCharacterVoice(activeChar);
   document.getElementById('key-legend').classList.remove('on');
-  document.getElementById('key-tip').classList.toggle('on',isHost());
+  document.getElementById('key-tip').classList.add('on');
   if(isHost()){
+    listenHw();
     setTimeout(initFaceDetection,300);
     if(!H)publishIdle('');
   }
@@ -2385,7 +2393,7 @@ function renderSession(s){
   }
 
   // 中央提示
-  var hostHint=isHost()?'\n\n鍵盤：'+CARDS.map(function(k){return k.key+' '+k.title;}).join('　'):'';
+  var hostHint='\n\n鍵盤：'+CARDS.map(function(k){return k.key+' '+k.title;}).join('　');
   if(phase==='idle'){
     var why=(s&&s.endReason==='card_removed')?'職業卡已移除，面試中止。\n\n':'';
     setCenter('請放上職業卡',why+'選一個你想應徵的職業'+hostHint);
@@ -2762,21 +2770,23 @@ function hostInjectUserText(text){
   showNotif('現在不是你回答的時間');
 }
 
-// ── 鍵盤（主控電腦）─────────────────────────────────────
-// 實體大按鈕（Leonardo／Micro 版）會送出「空白鍵」，所以空白鍵＝按鈕
+// ── 鍵盤 ─────────────────────────────────────────────
+// 實體大按鈕（Leonardo／Micro 版）會送出「空白鍵」，所以空白鍵＝按鈕。
+// 按鈕和 RFID 接在副電腦（A-07），所以兩台電腦都接受這些按鍵；副電腦會轉給主電腦執行。
+// T（打字代替說話）和 D（收音診斷）跟麥克風有關，只在主電腦有用。
 document.addEventListener('keydown',function(e){
-  if(!activeChar||localRoleIdx===null||!isHost())return;
+  if(!activeChar||localRoleIdx===null)return;
   var tag=(e.target&&e.target.tagName)||'';
   if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
   if(document.getElementById('screen-chat').classList.contains('hidden'))return;
   var k=e.key;
-  if(k===' '||k==='Spacebar'){e.preventDefault();if(!e.repeat)buttonPress();return;}
-  var card=cardByKey(k);
-  if(card){hostPlaceCard(card);return;}
-  if(k==='0'){hostRemoveCard();return;}
-  if(k==='r'||k==='R'){hostReset('reset');return;}
+  if(k===' '||k==='Spacebar'){e.preventDefault();if(!e.repeat)hwCommand('press');return;}
+  if(cardByKey(k)){hwCommand('card',k);return;}
+  if(k==='0'){hwCommand('remove');return;}
+  if(k==='r'||k==='R'){hwCommand('reset');return;}
   if(k==='h'||k==='H'){document.getElementById('key-legend').classList.toggle('on');return;}
   if(e.shiftKey&&(k==='d'||k==='D')){connectButtonSerial();return;}
+  if(!isHost())return;
   if(k==='d'||k==='D'){micDebugOn=!micDebugOn;renderMicDebug();return;}
   if(k==='t'||k==='T'){
     e.preventDefault();
@@ -3028,6 +3038,7 @@ function renderReceipt(s){
   if(!r){receiptWheel=null;if(shownReceiptId){ov.classList.add('hidden');shownReceiptId=null;if(receiptAnim)cancelAnimationFrame(receiptAnim);receiptAnim=null;}return;}
   if(shownReceiptId===r.id)return;
   shownReceiptId=r.id;
+  if(getPrintMode())printReceipt(r);
   var paper=document.getElementById('receipt-paper');
   paper.innerHTML=receiptHtml(r);
   ov.classList.remove('hidden');
@@ -3067,6 +3078,43 @@ function renderReceipt(s){
     paper.style.transform='translateX(-50%) translateY('+(-y)+'px) scale('+k+')';
   }
   step();
+}
+// ── 出單機：在接出單機的電腦（副電腦 A-07）自動列印收據 ──
+function getPrintMode(){return gk('pt_print');}
+function setPrintMode(v){sk('pt_print',v||'');showNotif(v?('這台電腦會自動列印收據（'+v+'mm）'):'這台電腦不列印收據');}
+var printedIds={};
+function receiptCss(){
+  var out=[];
+  for(var i=0;i<document.styleSheets.length;i++){
+    var rules;try{rules=document.styleSheets[i].cssRules;}catch(e){continue;}
+    for(var j=0;j<rules.length;j++){var t=rules[j].cssText||'';if(/\.rc-|#receipt-paper/.test(t))out.push(t);}
+  }
+  return out.join('\n');
+}
+function printReceipt(r,force){
+  if(!r||(!force&&printedIds[r.id]))return;
+  printedIds[r.id]=1;
+  var mm=Number(getPrintMode()||80),content=mm===58?48:72; // 可列印寬度（mm）
+  var zoom=(content*96/25.4)/600;                          // 收據原本以 600px 寬排版
+  var html='<!DOCTYPE html><html><head><meta charset="utf-8"><style>'+receiptCss()+
+    '@page{size:'+mm+'mm auto;margin:0;}html,body{margin:0;padding:0;background:#fff;}'+
+    '#receipt-paper{position:static!important;transform:none!important;left:auto!important;width:600px;zoom:'+zoom.toFixed(4)+';margin:0 auto;background:#fff!important;color:#000!important;padding:20px 24px 40px;}'+
+    '.rc-close{display:none!important;}.rc-stamp{transform:none!important;}*{-webkit-print-color-adjust:exact;print-color-adjust:exact;}'+
+    '</style></head><body><div id="receipt-paper">'+receiptHtml(r)+'</div></body></html>';
+  var f=document.createElement('iframe');
+  f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
+  document.body.appendChild(f);
+  var d=f.contentWindow.document;d.open();d.write(html);d.close();
+  setTimeout(function(){
+    try{f.contentWindow.focus();f.contentWindow.print();console.log('[print] 已送出列印',r.id);}catch(e){console.warn('[print] 列印失敗',e.message);showNotif('列印失敗：'+e.message);}
+    setTimeout(function(){if(f.parentNode)f.parentNode.removeChild(f);},60000);
+  },400);
+}
+function testPrint(){
+  var r={id:'TEST-000',at:Date.now(),title:'測試列印',hired:true,youTotal:400,a07Total:361,comment:'這是測試列印。',
+    dims:DIMS.map(function(d){return {you:66,a07:d.a07,quotes:['這是一段測試文字'],keywords:['測試']};})};
+  if(!getPrintMode())sk('pt_print','80');
+  printReceipt(r,true);
 }
 // 滑鼠滾輪／觸控板／觸控螢幕：一動就改成手動控制（不再自動捲、不再倒數）
 var receiptManualY=null,receiptWheel=null;
@@ -3136,20 +3184,47 @@ function updateSerialStatus(){
 function handleSerialLine(line){
   if(!line||/^(DBG|INFO)/.test(line))return;
   if(line==='READY'){console.log('[Serial] READY');return;}
-  if(!isHost()||!activeChar)return;
+  if(!activeChar)return;
   // 大按鈕：每按一下送一行 P（舊的兩顆／一顆按鈕程式送 PICK_A、PICK_B、HIT 也都當成按一下）
-  if(line==='P'||line==='PICK_A'||line==='PICK_B'||line==='HIT'||line==='HIT_A'||line==='HIT_B'){buttonPress();return;}
+  if(line==='P'||line==='PICK_A'||line==='PICK_B'||line==='HIT'||line==='HIT_A'||line==='HIT_B'){hwCommand('press');return;}
   console.log('[Serial]',line);
-  if(line.indexOf('TAG_OFF:')===0){
-    var off=line.slice(8).trim().toUpperCase();
-    if(H&&H.card&&H.card.uid&&off&&H.card.uid!==off)return; // 拿起的不是現在這張卡
-    hostRemoveCard();return;
-  }
-  if(line.indexOf('TAG:')===0){
-    var card=cardByUid(line.slice(4).trim());
-    if(card)hostPlaceCard(card);else showNotif('未登記的卡號：'+line.slice(4));
-    return;
-  }
+  if(line.indexOf('TAG_OFF:')===0){hwCommand('tagoff',line.slice(8).trim().toUpperCase());return;}
+  if(line.indexOf('TAG:')===0){hwCommand('tag',line.slice(4).trim().toUpperCase());return;}
+}
+// ── 硬體指令：Arduino 接在副電腦（A-07），流程在主電腦（面試官）跑 ──
+// 副電腦收到的讀卡、按鈕、備用鍵盤，都透過 Firebase 的 hwCmd 轉給主電腦執行。
+var HW_PATH='hwCmd';
+function hwCommand(cmd,arg){
+  if(isHost()){runHwCommand(cmd,arg);return;}
+  if(!db)return;
+  if(cmd==='press')flashButtonDot();
+  db.ref(HW_PATH+'/'+randId('c')).set({cmd:cmd,arg:arg||'',at:nowSrv(),seq:++hwSeq,from:localDeviceId})
+    .catch(function(e){console.warn('[hw] 傳給主電腦失敗',e.message);showNotif('無法連到主電腦：'+e.message);});
+}
+var hwSeq=0;
+function runHwCommand(cmd,arg){
+  if(cmd==='press'){buttonPress();return;}
+  if(cmd==='tag'){var card=cardByUid(arg);if(card)hostPlaceCard(card);else showNotif('未登記的卡號：'+arg);return;}
+  if(cmd==='tagoff'){if(H&&H.card&&H.card.uid&&arg&&H.card.uid!==arg)return;hostRemoveCard();return;} // 拿起的不是現在這張卡就不理
+  if(cmd==='card'){var c=cardByKey(arg);if(c)hostPlaceCard(c);return;}
+  if(cmd==='remove'){hostRemoveCard();return;}
+  if(cmd==='reset'){hostReset('reset');return;}
+}
+// 主電腦：接收副電腦傳來的硬體指令（只執行開始監聽之後送出的，舊的直接清掉）
+var hwSeen={},hwListenStart=0,hwListening=false;
+function listenHw(){
+  if(hwListening||!db||!isHost())return;
+  hwListening=true;hwListenStart=nowSrv();
+  db.ref(HW_PATH).on('value',function(snap){
+    var v=(snap&&snap.val())||{};
+    var keys=Object.keys(v).filter(function(k){return !hwSeen[k]&&v[k];});
+    keys.sort(function(a,b){return (v[a].at-v[b].at)||((v[a].seq||0)-(v[b].seq||0));});
+    keys.forEach(function(k){
+      hwSeen[k]=1;var c=v[k];
+      if(c.at>=hwListenStart-2000&&activeChar&&isHost())runHwCommand(c.cmd,c.arg);
+      db.ref(HW_PATH+'/'+k).remove().catch(function(){});
+    });
+  },fbDenied);
 }
 if('serial' in navigator){
   navigator.serial.getPorts().then(function(ports){ports.forEach(function(p){openSerialPort(p).catch(function(){});});});

@@ -2262,19 +2262,19 @@ function taskIvClosing(timeout){
       '不能透露錄取結果或分數，也不要說「結果會再通知」（系統會自己接）。20 字以內。'};
 }
 function taskA07Motive(){
-  return {kind:'motive',max:50,fallback:'motive',
+  return {kind:'motive',max:62,fallback:'motive',
     text:'面試官請兩位應徵者闡述應徵意願，你先講。請說明你為什麼想應徵「'+H.card.title+'」，用誇張又精準的數據炫耀你的能力，最後補一句冷笑話或「開玩笑的」。可以用「我是 A-07」開頭。50 字以內。'};
 }
 function taskA07Quiz(q){
-  return {kind:'quiz',max:45,fallback:'quiz',
+  return {kind:'quiz',max:58,fallback:'quiz',
     text:'這是應徵「'+H.card.title+'」的搶答題：'+q+'\n請回答。照題目的字面意思、效率至上地給一個合乎規定的做法，帶一個精準到荒謬的數字，結尾補一句冷笑話或「開玩笑的」。40 字以內。'};
 }
 function taskA07Debate(scen){
-  return {kind:'debate',max:50,fallback:'debate',
+  return {kind:'debate',max:62,fallback:'debate',
     text:'辯論題：'+scen+'\n你先提出解決方案：走「省人力、省成本、全面自動化」的方向，用數據說明效率，完全沒考慮到人的感受。50 字以內。'};
 }
 function taskA07Comment(u,topic){
-  return {kind:'comment',max:35,fallback:'comment',
+  return {kind:'comment',max:42,fallback:'comment',
     text:'體驗者剛剛回答了'+topic+'：'+userSaid(u)+'\n請用客氣但有點欠揍的語氣插嘴評論一句（例如拿他的答案跟你的資料庫比較、給一個相似度百分比）。30 字以內，不要問問題。'};
 }
 
